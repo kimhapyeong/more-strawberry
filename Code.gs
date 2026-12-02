@@ -52,6 +52,11 @@ function doGet(e) {
     } else if (action === 'all') {
       requireKey(p.key);
       out = { ok: true, prices: getPrices(), orders: getOrders(), farm: getFarm(), summary: getSummary() };
+    } else if (p.data && ['createOrder', 'updateOrder', 'deleteOrder', 'setPrices', 'addSettlement', 'updateSettlement'].indexOf(action) >= 0) {
+      // POST 가 막히는 환경을 위한 GET 대체 경로 (앱이 자동으로 넘어옵니다)
+      var payload = JSON.parse(p.data);
+      payload.action = action;
+      out = handleAction_(payload);
     } else {
       out = { ok: false, error: 'unknown action: ' + action };
     }
@@ -81,38 +86,44 @@ function doPost(e) {
 
   var out;
   try {
-    var action = body.action;
-    if (action === 'createOrder') {
-      out = { ok: true };
-      var res = createOrder(body.order || {}, body.key);
-      out.orderId = res.orderId;
-      out.amount = res.amount;
-      out.packs = res.packs;
-    } else if (action === 'updateOrder') {
-      requireKey(body.key);
-      updateOrder(body.orderId, body.field, body.value);
-      out = { ok: true };
-    } else if (action === 'deleteOrder') {
-      requireKey(body.key);
-      deleteOrder(body.orderId);
-      out = { ok: true };
-    } else if (action === 'setPrices') {
-      requireKey(body.key);
-      out = setPrices(body.prices || {});
-    } else if (action === 'addSettlement') {
-      requireKey(body.key);
-      out = addSettlement(body.farm || {});
-    } else if (action === 'updateSettlement') {
-      requireKey(body.key);
-      updateSettlement(body.settlementId, body.field, body.value);
-      out = { ok: true };
-    } else {
-      out = { ok: false, error: 'unknown action: ' + action };
-    }
+    out = handleAction_(body);
   } catch (err) {
     out = { ok: false, error: String(err && err.message ? err.message : err) };
   }
   return jsonOut(out, body.callback);
+}
+
+/* 앱이 보낸 요청 처리 (POST · GET 대체 경로 공용) */
+function handleAction_(body) {
+  var action = body.action;
+  if (action === 'createOrder') {
+    var res = createOrder(body.order || {}, body.key);
+    return { ok: true, orderId: res.orderId, amount: res.amount, packs: res.packs };
+  }
+  if (action === 'updateOrder') {
+    requireKey(body.key);
+    updateOrder(body.orderId, body.field, body.value);
+    return { ok: true };
+  }
+  if (action === 'deleteOrder') {
+    requireKey(body.key);
+    deleteOrder(body.orderId);
+    return { ok: true };
+  }
+  if (action === 'setPrices') {
+    requireKey(body.key);
+    return setPrices(body.prices || {});
+  }
+  if (action === 'addSettlement') {
+    requireKey(body.key);
+    return addSettlement(body.farm || {});
+  }
+  if (action === 'updateSettlement') {
+    requireKey(body.key);
+    updateSettlement(body.settlementId, body.field, body.value);
+    return { ok: true };
+  }
+  return { ok: false, error: 'unknown action: ' + action };
 }
 
 /* ===== 응답 ===== */

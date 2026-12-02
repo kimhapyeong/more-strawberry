@@ -338,7 +338,7 @@ details.setup ol{margin:9px 0 0;padding-left:18px;font-size:12.3px;color:#6B5751
   var GRAMS = { "500g": 500, "1kg": 1000, "2kg": 2000 };
   var DEFAULT_PIN = "0355";
   var SHEET_URL = "https://docs.google.com/spreadsheets/d/15rufTa0CiavMWL5dj_NQbzv6oPNHrNZHlbVFPGg2Rd0/edit";
-  var PAGE_URL = location.origin + location.pathname.replace(/admin\.html$/, "index.html");
+  var PAGE_URL = location.origin + location.pathname.replace(/[^/]*$/, "") + "index.html";
 
   var S = {
     api: "", key: "", orders: [], prices: DEFAULT_PRICES, pricesStamp: "", farm: [], filter: "all", pin: ""
@@ -397,15 +397,21 @@ details.setup ol{margin:9px 0 0;padding-left:18px;font-size:12.3px;color:#6B5751
   }
   function apiPost(payload){
     payload.key = S.key;
-    return fetch(S.api, {
+    var sent = fetch(S.api, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify(payload),
       redirect: "follow"
     }).then(function(r){ return r.text(); }).then(function(t){
       var d = JSON.parse(t);
-      if (!d || !d.ok) throw new Error((d && d.error) || "저장 실패");
+      if (!d || !d.ok){ var e = new Error((d && d.error) || "저장 실패"); e.server = true; throw e; }
       return d;
+    });
+    return sent.catch(function(err){
+      if (err && err.server) throw err;
+      // POST 가 막힌 환경이면 GET 으로 한 번 더 시도합니다
+      var qs = new URLSearchParams({ action: payload.action, data: JSON.stringify(payload) }).toString();
+      return jsonp(S.api + (S.api.indexOf("?") >= 0 ? "&" : "?") + qs);
     });
   }
 
@@ -418,6 +424,7 @@ details.setup ol{margin:9px 0 0;padding-left:18px;font-size:12.3px;color:#6B5751
     S.api = resolveApi();
     $("#apiInput").value = S.api;
     paintShare();
+    paintPrices();
     if (S.api) loadAll(); else showNoApi();
   }
   $("#pinGo").onclick = function(){

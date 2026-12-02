@@ -523,15 +523,25 @@ footer.foot{text-align:center;color:#B9A8A2;font-size:11.5px;padding:26px 0 8px;
   }
 
   function postJSON(payload){
-    return fetch(API, {
+    var url = API;
+    var sent = fetch(url, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify(payload),
       redirect: "follow"
     }).then(function(r){ return r.text(); }).then(function(txt){
       var d = JSON.parse(txt);
-      if (!d || !d.ok) throw new Error((d && d.error) || "저장 실패");
+      if (!d || !d.ok){ var e = new Error((d && d.error) || "저장 실패"); e.server = true; throw e; }
       return d;
+    });
+    return sent.catch(function(err){
+      if (err && err.server) throw err;
+      // POST 가 막힌 환경이면 GET 으로 한 번 더 시도합니다
+      var qs = new URLSearchParams({ action: payload.action, data: JSON.stringify(payload) }).toString();
+      return jsonp(API + (API.indexOf("?") >= 0 ? "&" : "?") + qs).then(function(d){
+        if (!d || !d.ok) throw new Error((d && d.error) || "저장 실패");
+        return d;
+      });
     });
   }
 
