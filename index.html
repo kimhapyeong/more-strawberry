@@ -457,9 +457,10 @@ footer.foot a{color:var(--red);font-weight:800;text-decoration:none}
       <button type="button" data-kg="50">50kg</button>
     </div>
     <div class="est" id="bulkEst">1kg당 <b>28,000원</b> 기준으로 계산해 드려요. 최종 금액은 사장님 확인 후 안내드려요.</div>
-    <div class="row2" style="margin-top:10px;grid-template-columns:1fr 1fr">
-      <button type="button" class="btn-soft" id="bulkAsk">견적 요청</button>
-      <a class="btn-ghost" id="bulkKakao" href="http://pf.kakao.com/_MQzxdG" target="_blank" rel="noopener" style="padding:12px">카톡 문의</a>
+    <div class="row2" style="margin-top:10px;grid-template-columns:1fr 1fr 1fr;gap:6px">
+      <button type="button" class="btn-soft" id="bulkAsk" style="padding:11px 4px;font-size:12.8px">견적 요청</button>
+      <a class="btn-ghost" id="bulkKakao" href="http://pf.kakao.com/_MQzxdG" target="_blank" rel="noopener" style="padding:11px 4px;font-size:12.8px">카톡</a>
+      <a class="btn-ghost" id="bulkSms" href="sms:01097990355" style="padding:11px 4px;font-size:12.8px">문자</a>
     </div>
   </div>
 
@@ -1961,6 +1962,11 @@ footer.foot a{color:var(--red);font-weight:800;text-decoration:none}
     if ($("#shareBtn")) $("#shareBtn").onclick = sharePage;
     if ($("#bulkKg")) $("#bulkKg").addEventListener("input", function(){ state.bulkKg = Number(this.value) || 0; paintBulk(); });
     if ($("#bulkAsk")) $("#bulkAsk").onclick = askBulk;
+    if ($("#bulkSms")) $("#bulkSms").onclick = function(){
+      var kg = Number(state.bulkKg) || 0;
+      var body = "모어 생딸기 대량 문의드려요." + (kg ? " 필요한 양 " + kg + "kg이에요." : "");
+      this.href = "sms:" + SHOP_PHONE + "?&body=" + encodeURIComponent(body);
+    };
     if ($("#giftBtn")) $("#giftBtn").onclick = function(){
       var g = this.dataset.gift;
       if (g){ addGift(g); return; }
