@@ -224,7 +224,7 @@ footer.foot{text-align:center;color:#B9A8A2;font-size:11.5px;padding:26px 0 8px;
 .look-btn:active{transform:scale(.99)}
 .look-btn:disabled{opacity:.55;box-shadow:none}
 .look-msg{font-size:12.5px;color:var(--muted);margin:13px 0 0;line-height:1.6;text-align:center}
-.look-msg.err{color:var(--red)}
+.look-msg.is-err{color:var(--red)}
 .look-recent{margin:14px 0 0;border-top:1px dashed var(--line);padding-top:12px}
 .look-recent h4{margin:0 0 8px;font-size:12px;font-weight:800;color:var(--muted)}
 .look-recent .note{font-size:11px;color:#B9A8A2;margin-top:7px;line-height:1.5}
@@ -585,7 +585,7 @@ footer.foot{text-align:center;color:#B9A8A2;font-size:11.5px;padding:26px 0 8px;
     var el = $("#lookMsg");
     if (!text){ el.hidden = true; el.textContent = ""; return; }
     el.hidden = false; el.textContent = text;
-    el.classList.toggle("err", !!isErr);
+    el.classList.toggle("is-err", !!isErr);
   }
 
   /* 주문 카드 · 조회 결과와 이 기기 최근 주문이 같은 모양을 씁니다 */
