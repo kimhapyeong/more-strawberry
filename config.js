@@ -5,5 +5,5 @@
  *          Apps Script 배포를 마치면 이 값만 바꿔도 손님용·사장님용에 함께 적용됩니다.
  */
 window.MORE_CONFIG = {
-  apiUrl: "https://script.google.com/macros/s/AKfycbwTqrCqrBG-ac9Qr7N-ZvQwhUJttXSErX5vcbgst7-GZ3CnIEhlFZw72dHvJnnw-dLJ/exec"
+  apiUrl: "https://script.google.com/macros/s/AKfycbwsZugTP6lSJCjWTU812bUOc5MWKIGHswzEbf1Q7rd1PRQpJzblq-pHSoZqsS7KdWc9/exec"
 };
