@@ -352,7 +352,7 @@ function areaText_(v) {
     if (!keep.length) {
       if (/(시|군)$/.test(part)) keep.push(part);
       else if (i >= 2) break;
-    } else if (/(구|동|읍|면)$/.test(part)) {
+    } else if (/(구|동|읍|면)$/.test(part) && !/[0-9]/.test(part)) {
       keep.push(part);
     }
   }
