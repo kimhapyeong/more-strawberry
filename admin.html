@@ -8,7 +8,7 @@
 <title>모어 생딸기 관리 | MORE</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍓</text></svg>">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-<script src="config.js"></script>
+<script src="config.js?v=2.0.1"></script>
 <style>
 :root{
   --bg:#FBF8F5; --card:#FFFFFF; --ink:#2A1F1E; --muted:#8A756F; --line:#EEE2DA; --soft:#FFFCFA;
@@ -539,7 +539,7 @@ details.setup ol{margin:9px 0 0;padding-left:18px;font-size:12.3px;color:#6B5751
           <button type="button" class="btn sm ghost" id="testApi">연결 확인</button>
           <button type="button" class="btn sm" id="saveApi">저장</button>
         </div>
-        <div class="hint" id="apiHint">저장하면 이 폰에 기억되고 손님용·사장님용에 함께 쓰여요.</div>
+        <div class="hint" id="apiHint">config.js에 주소가 박혀 있으면 이 칸 대신 그 주소를 항상 씁니다. 손님용·사장님용에 함께 적용돼요.</div>
         <details class="setup">
           <summary>새 코드로 바꿀 때 (눌러서 보기)</summary>
           <ol>
@@ -561,7 +561,7 @@ details.setup ol{margin:9px 0 0;padding-left:18px;font-size:12.3px;color:#6B5751
           <button type="button" class="btn sm" id="copyShare">링크 복사</button>
           <a class="btn sm ghost" id="openShare" target="_blank" rel="noopener" style="text-align:center;text-decoration:none;line-height:1.4">미리 보기</a>
         </div>
-        <div class="hint">인스타·스레드·당근 프로필에 이 링크를 걸어 두세요. 주소 뒤 <b>?api=</b> 덕분에 손님 폰에서도 시트와 바로 연결됩니다.</div>
+        <div class="hint">인스타·스레드·당근 프로필에 이 링크를 걸어 두세요. config.js에 들어 있는 주소로 바로 연결되니 뒤에 <b>?api=</b>를 붙이지 않아도 됩니다.</div>
       </div>
     </div>
 
@@ -621,7 +621,7 @@ details.setup ol{margin:9px 0 0;padding-left:18px;font-size:12.3px;color:#6B5751
   var GRAMS = { "500g": 500, "1kg": 1000, "2kg": 2000 };
   var DEFAULT_PIN = "0355";
   var SHEET_URL = "https://docs.google.com/spreadsheets/d/15rufTa0CiavMWL5dj_NQbzv6oPNHrNZHlbVFPGg2Rd0/edit";
-  var PAGE_URL = location.origin + location.pathname.replace(/[^/]*$/, "") + "index.html";
+  var PAGE_URL = location.origin + location.pathname.replace(/[^/]*$/, "");
   var SETTING_KEYS = ["공지", "품절", "오늘준비팩", "매장주소", "매장전화", "운영시간", "픽업안내", "배송안내",
     "계좌은행", "계좌번호", "예금주", "카톡채널", "오픈채팅", "공구방", "대량단가", "대량최소", "월목표",
     "마감시각", "선물세트안내"];
@@ -709,12 +709,30 @@ details.setup ol{margin:9px 0 0;padding-left:18px;font-size:12.3px;color:#6B5751
   function isTodayOrder(o){ return String(o.hopeDate || "").slice(0, 10) === todayStr(); }
   function monthOf(s){ return String(s || "").slice(0, 7); }
 
-  /* ---------- API ---------- */
+  /* ---------- API ----------
+     config.js에 주소가 있으면 그 주소가 항상 기준입니다.
+     예전에 남은 localStorage.more_api·?api= 주소는 새 주소로 덮어씁니다. */
+  var CONFIG_API = "";
+  try { CONFIG_API = (window.MORE_CONFIG && window.MORE_CONFIG.apiUrl) ? String(window.MORE_CONFIG.apiUrl).trim() : ""; } catch(e){}
+  function stripApiParam(){
+    try {
+      if (!window.history || !window.history.replaceState) return;
+      var u = new URL(location.href);
+      if (!u.searchParams || u.searchParams.get("api") === null) return;
+      u.searchParams.delete("api");
+      window.history.replaceState(null, "", u.pathname + (u.search || "") + u.hash);
+    } catch(e){}
+  }
   function resolveApi(){
-    var q = new URLSearchParams(location.search).get("api");
+    var q = "";
+    try { q = new URLSearchParams(location.search).get("api") || ""; } catch(e){}
+    if (CONFIG_API){
+      if (store("more_api") !== CONFIG_API) store("more_api", CONFIG_API);
+      if (q) stripApiParam();
+      return CONFIG_API;
+    }
     if (q){ store("more_api", q); return q; }
     var s = store("more_api"); if (s) return s;
-    if (window.MORE_CONFIG && window.MORE_CONFIG.apiUrl) return window.MORE_CONFIG.apiUrl;
     return "";
   }
   function jsonp(url){
@@ -1441,6 +1459,7 @@ details.setup ol{margin:9px 0 0;padding-left:18px;font-size:12.3px;color:#6B5751
   /* ---------- 공유 ---------- */
   function pageLink(){
     var base = PAGE_URL;
+    if (CONFIG_API) return base;   // 주소가 페이지에 박혀 있으니 ?api= 없이 깔끔하게
     return S.api ? (base + "?api=" + encodeURIComponent(S.api)) : base;
   }
   function paintShare(){
@@ -1875,7 +1894,7 @@ details.setup ol{margin:9px 0 0;padding-left:18px;font-size:12.3px;color:#6B5751
       .catch(function(){ return jsonp(url); })
       .then(function(d){
         if (d && d.ok){
-          $("#apiHint").textContent = "연결됐어요. 새 코드 버전 " + (d.version || "?") + " · 저장을 눌러 주세요.";
+          $("#apiHint").textContent = "연결됐어요. 새 코드 버전 " + (d.version || "?") + (CONFIG_API ? " · config.js 주소가 우선이라 저장해도 config.js 주소로 붙어요." : " · 저장을 눌러 주세요.");
           $("#connBadge").className = "badge ok"; $("#connBadge").textContent = "연결됨";
         } else throw new Error("응답이 이상해요");
       }).catch(function(){
@@ -1885,8 +1904,10 @@ details.setup ol{margin:9px 0 0;padding-left:18px;font-size:12.3px;color:#6B5751
   $("#saveApi").onclick = function(){
     var v = $("#apiInput").value.trim();
     if (!v){ toast("주소를 넣어 주세요"); return; }
-    store("more_api", v); S.api = v; paintShare();
-    toast("저장했어요");
+    store("more_api", v); S.api = resolveApi();
+    if ($("#apiInput")) $("#apiInput").value = S.api;
+    paintShare();
+    toast(CONFIG_API && v !== CONFIG_API ? "config.js 주소로 연결돼요" : "저장했어요");
     loadAll();
   };
 

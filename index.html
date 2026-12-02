@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍓</text></svg>">
 <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍓</text></svg>">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-<script src="config.js"></script>
+<script src="config.js?v=2.0.1"></script>
 <script src="https://lite.payapp.kr/public/api/v2/payapp-lite.js" async></script>
 <style>
 :root{
@@ -787,12 +787,31 @@ footer.foot a{color:var(--red);font-weight:800;text-decoration:none}
   var submitting = false;
   var validateSnapshot = null;
 
-  /* ---------- API 주소 ---------- */
+  /* ---------- API 주소 ----------
+     config.js에 주소가 있으면 그 주소가 항상 기준입니다.
+     예전에 공유된 ?api= 주소나 폰에 남은 localStorage.more_api(v1.1)는
+     새 주소로 덮어써서 옛 배포에 붙는 일을 막습니다. */
+  var CONFIG_API = "";
+  try { CONFIG_API = (window.MORE_CONFIG && window.MORE_CONFIG.apiUrl) ? String(window.MORE_CONFIG.apiUrl).trim() : ""; } catch(e){}
+  function stripApiParam(){
+    try {
+      if (!window.history || !window.history.replaceState) return;
+      var u = new URL(location.href);
+      if (!u.searchParams || u.searchParams.get("api") === null) return;
+      u.searchParams.delete("api");
+      window.history.replaceState(null, "", u.pathname + (u.search || "") + u.hash);
+    } catch(e){}
+  }
   function resolveApi(){
-    var q = new URLSearchParams(location.search).get("api");
+    var q = "";
+    try { q = new URLSearchParams(location.search).get("api") || ""; } catch(e){}
+    if (CONFIG_API){
+      try { if (localStorage.getItem("more_api") !== CONFIG_API) localStorage.setItem("more_api", CONFIG_API); } catch(e){}
+      if (q) stripApiParam();
+      return CONFIG_API;
+    }
     if (q) { try { localStorage.setItem("more_api", q); } catch(e){} return q; }
     try { var s = localStorage.getItem("more_api"); if (s) return s; } catch(e){}
-    if (window.MORE_CONFIG && window.MORE_CONFIG.apiUrl) return window.MORE_CONFIG.apiUrl;
     return "";
   }
   var API = resolveApi();
@@ -1500,7 +1519,8 @@ footer.foot a{color:var(--red);font-weight:800;text-decoration:none}
 
   /* ---------- 공유 ---------- */
   function pageLink(){
-    var base = location.origin + location.pathname;
+    var base = location.origin + location.pathname.replace(/[^/]*$/, "");
+    if (CONFIG_API) return base;   // 주소가 페이지에 박혀 있으니 ?api= 없이 깔끔하게
     return API ? base + "?api=" + encodeURIComponent(API) : base;
   }
   function sharePage(){
