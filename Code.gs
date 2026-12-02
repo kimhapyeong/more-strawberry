@@ -30,7 +30,7 @@ var ORDER_HEAD = ['주문ID', '주문일시', '고객명', '연락처', '규격'
 var FARM_HEAD = ['정산ID', '입고일', '팩수(500g)', '매입단가', '총금액', '송금여부', '메모'];
 var PACKS = { '500g': 1, '1kg': 2, '2kg': 4 };
 var GRAMS = { '500g': 500, '1kg': 1000, '2kg': 2000 };
-var DEFAULT_PRICES = { '500g': 11900, '1kg': 23800, '2kg': 47600 };
+var DEFAULT_PRICES = { '500g': 12900, '1kg': 23800, '2kg': 46600 };
 var SHIP_FEE_500 = 3000;
 
 /* ===== 진입점 ===== */
@@ -518,9 +518,9 @@ function setupSheets() {
   var p = ss.getSheetByName(TAB_PRICE);
   if (p.getLastRow() < 2) {
     p.getRange(2, 1, 3, 5).setValues([
-      ['500g', 11900, '1팩', '매장 픽업 (배달 불가)', nowText()],
+      ['500g', 12900, '1팩', '매장 픽업 (배달 불가)', nowText()],
       ['1kg', 23800, '2팩', '김제 1kg 이상 무료 직배송', nowText()],
-      ['2kg', 47600, '4팩', '김제 1kg 이상 무료 직배송', nowText()]
+      ['2kg', 46600, '4팩', '김제 1kg 이상 무료 직배송', nowText()]
     ]);
   }
 }
