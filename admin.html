@@ -809,6 +809,14 @@ details.setup ol{margin:9px 0 0;padding-left:18px;font-size:12.3px;color:#6B5751
   $("#lockBtn").onclick = function(){ location.reload(); };
 
   /* ---------- 데이터 ---------- */
+  function paintFail(){
+    var hint = '<div class="hint">시트 연결을 확인해 주세요</div>';
+    ["#orderList","#farmList","#slotBox","#marginBox","#stockBox","#sizeBox","#payBox","#repeatBox",
+     "#vipBox","#quoteBox","#feedBox","#reqBox","#reportBox","#lossList","#marketList"].forEach(function(sel){
+      var el = $(sel); if (el) el.innerHTML = hint;
+    });
+  }
+
   function showNoApi(){
     var b = $("#banner");
     b.classList.add("on");
@@ -854,6 +862,8 @@ details.setup ol{margin:9px 0 0;padding-left:18px;font-size:12.3px;color:#6B5751
       var b = $("#banner");
       b.classList.add("on");
       b.innerHTML = "시트를 불러오지 못했어요. <b>설정</b>에서 연결을 확인해 주세요. (" + esc(e.message) + ")";
+      if ($("#connBadge")){ $("#connBadge").className = "badge no"; $("#connBadge").textContent = "연결 안 됨"; }
+      if (!S.orders.length) paintFail();
     });
   }
   $("#refresh").onclick = function(){ loadAll(); toast("새로 불러왔어요"); };
@@ -1912,6 +1922,7 @@ details.setup ol{margin:9px 0 0;padding-left:18px;font-size:12.3px;color:#6B5751
   if ($("#lDate")) $("#lDate").value = todayStr();
   if ($("#mDate")) $("#mDate").value = todayStr();
   if ($("#pinInput")) $("#pinInput").focus();
+  paintSettings();
 })();
 </script>
 </body>
