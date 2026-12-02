@@ -1,18 +1,17 @@
 /**
- * 모어(MORE) 생딸기 주문·정산 — Google Apps Script 웹앱
+ * 모어(MORE) 생딸기 주문·정산 — Google Apps Script 웹앱 (v2.0)
  *
  * 쓰는 방법
  *  1. 구글 시트 `모어 생딸기 주문·정산`을 연다
  *  2. 확장 프로그램 → Apps Script
  *  3. 기본 Code.gs 내용을 모두 지우고 이 파일 전체를 붙여 넣고 저장(Ctrl+S)
- *  4. 배포 → 새 배포 → 유형: 웹 앱
- *       설명: 모어 생딸기 API
- *       다음 사용자로 실행: 나
- *       액세스 권한: 모든 사용자
- *     → 배포 → 나오는 웹앱 URL(.../exec)을 복사
- *  5. 사장님 관리 앱(admin.html) → 설정 → 구글 시트 연결 칸에 붙여 넣고 저장
+ *  4. 배포 → 배포 관리 → 수정(연필) → 버전: 새 버전 → 배포
+ *     (처음이면 배포 → 새 배포 → 웹 앱 · 실행: 나 · 액세스: 모든 사용자)
+ *  5. 나오는 웹앱 URL(.../exec)은 그대로 씁니다. 주소가 바뀌면 관리 화면 설정에 다시 넣어 주세요.
  *
- * 코드를 고친 뒤에는 배포 → 배포 관리 → 수정 → 새 버전으로 다시 배포해야 반영됩니다.
+ * v2.0에서 늘어난 것
+ *  - 설정 · 추가메뉴 · 로스메모 · 피드백 · 요청 · 대량문의 · 시세메모 탭을 처음 쓸 때 자동으로 만듭니다.
+ *  - 기존 주문내역 · 가격설정 · 농장정산 탭은 그대로 읽고 씁니다(헤더·열 순서 유지).
  */
 
 /* ===== 설정 ===== */
@@ -21,17 +20,64 @@ var KEY = '';                     // 고정 키를 직접 쓰고 싶을 때만 �
 var NOTIFY_EMAIL = 'hapyeong2@gmail.com';  // 새 주문 알림 받을 메일. 알림을 끄려면 ''
 var PAYAPP_LINKVAL = '';          // 페이앱 '연동 VALUE'(설정 > 연동정보). 비워 두면 검사하지 않습니다.
 var TZ = 'Asia/Seoul';
+var VERSION = '2.0';
 
 var TAB_PRICE = '가격설정';
 var TAB_ORDER = '주문내역';
 var TAB_FARM = '농장정산';
+var TAB_SETTING = '설정';
+var TAB_EXTRA = '추가메뉴';
+var TAB_LOSS = '로스메모';
+var TAB_FEED = '피드백';
+var TAB_REQ = '요청';
+var TAB_QUOTE = '대량문의';
+var TAB_MARKET = '시세메모';
 
 var ORDER_HEAD = ['주문ID', '주문일시', '고객명', '연락처', '규격', '수량', '수령방식', '수령희망일', '주소_메모', '결제방식', '금액', '입금_결제상태', '전달상태', '비고'];
 var FARM_HEAD = ['정산ID', '입고일', '팩수(500g)', '매입단가', '총금액', '송금여부', '메모'];
+var SETTING_HEAD = ['항목', '값', '수정일시'];
+var EXTRA_HEAD = ['이름', '구분', '가격', '사용', '품절', '메모', '수정일시'];
+var LOSS_HEAD = ['기록ID', '날짜', '팩수', '이유', '메모', '기록일시'];
+var FEED_HEAD = ['기록ID', '주문ID', '고객명', '별점', '한줄', '기록일시'];
+var REQ_HEAD = ['요청ID', '주문ID', '고객명', '연락처', '종류', '희망시간', '사유', '상태', '요청일시'];
+var QUOTE_HEAD = ['문의ID', '문의일시', '고객명', '연락처', '수량kg', '희망일', '메모', '상태'];
+var MARKET_HEAD = ['날짜', '시세', '메모', '기록일시'];
+
 var PACKS = { '500g': 1, '1kg': 2, '2kg': 4 };
 var GRAMS = { '500g': 500, '1kg': 1000, '2kg': 2000 };
 var DEFAULT_PRICES = { '500g': 12900, '1kg': 23800, '2kg': 46600 };
 var SHIP_FEE_500 = 3000;
+
+var CUTOFF_HOUR = 8;              // 당일 전달 주문 마감 시각(KST)
+var PICKUP_SLOTS = ['12:00~14:00', '14:00~16:00', '16:00~18:00'];
+var DELIVERY_SLOTS = ['오후 6시 이후', '아무때나'];
+
+var SETTING_DEFAULTS = {
+  '공지': '',
+  '품절': 'N',
+  '오늘준비팩': '',
+  '매장주소': '전북 김제시 신풍길 144',
+  '매장전화': '010-9799-0355',
+  '운영시간': '매일 10:00~19:00 · 일요일은 매장 픽업 없이 직배송만',
+  '픽업안내': '12:00~14:00 / 14:00~16:00 / 16:00~18:00',
+  '배송안내': '저녁 6시 이후 순차 배달 · 1kg 이상 무료',
+  '계좌은행': '토스뱅크',
+  '계좌번호': '1002-7497-6423',
+  '예금주': '김하평 (모어)',
+  '카톡채널': 'http://pf.kakao.com/_MQzxdG',
+  '오픈채팅': 'https://open.kakao.com/o/sENyBhYi',
+  '공구방': 'https://open.kakao.com/o/g6s7ChYi',
+  '대량단가': '28000',
+  '대량최소': '5',
+  '월목표': '10000000',
+  '마감시각': String(CUTOFF_HOUR),
+  '선물세트안내': '크리스마스 딸기 15구 선물박스 · 매장 픽업 전용 · 예약 12월 8일~10일 · 픽업 12월 15일~25일'
+};
+
+var DEFAULT_EXTRAS = [
+  { name: '머랭롤', kind: '추가', price: 7500, on: 'Y', soldOut: 'N', memo: '' },
+  { name: '크리스마스 딸기 15구 선물세트', kind: '선물세트', price: 0, on: 'N', soldOut: 'N', memo: '가격을 넣으면 손님 화면에서 바로 담을 수 있어요' }
+];
 
 /* ===== 진입점 ===== */
 function doGet(e) {
@@ -40,9 +86,11 @@ function doGet(e) {
   try {
     var action = p.action || 'prices';
     if (action === 'ping') {
-      out = { ok: true, now: nowText(), version: '1.2' };
+      out = { ok: true, now: nowText(), version: VERSION };
     } else if (action === 'prices') {
       out = { ok: true, prices: getPrices() };
+    } else if (action === 'settings') {
+      out = { ok: true, info: getPublicInfo(), extras: getExtras(true), reviews: getReviews(5) };
     } else if (action === 'myorders') {
       // 손님용: 로그인 없이 성함 + 휴대폰 번호가 둘 다 맞을 때만 내 주문을 돌려줍니다
       var qName = String(p.name || '').trim();
@@ -50,7 +98,8 @@ function doGet(e) {
       if (!nameKey_(qName) || !phoneKey_(qPhone)) {
         out = { ok: false, error: '성함과 휴대폰 번호를 모두 입력해 주세요' };
       } else {
-        out = { ok: true, orders: getMyOrders(qName, qPhone) };
+        var all = getMyOrders(qName, qPhone);
+        out = { ok: true, orders: all, count: countMyOrders_(qName, qPhone) };
       }
     } else if (action === 'orders') {
       requireKey(p.key);
@@ -60,8 +109,8 @@ function doGet(e) {
       out = { ok: true, farm: getFarm() };
     } else if (action === 'all') {
       requireKey(p.key);
-      out = { ok: true, prices: getPrices(), orders: getOrders(), farm: getFarm(), summary: getSummary() };
-    } else if (p.data && ['createOrder', 'updateOrder', 'deleteOrder', 'setPrices', 'addSettlement', 'updateSettlement', 'setKey'].indexOf(action) >= 0) {
+      out = getAll();
+    } else if (p.data && WRITE_ACTIONS.indexOf(action) >= 0) {
       // POST 가 막히는 환경을 위한 GET 대체 경로 (앱이 자동으로 넘어옵니다)
       var payload = JSON.parse(p.data);
       payload.action = action;
@@ -74,6 +123,10 @@ function doGet(e) {
   }
   return jsonOut(out, p.callback);
 }
+
+var WRITE_ACTIONS = ['createOrder', 'updateOrder', 'deleteOrder', 'setPrices', 'addSettlement', 'updateSettlement', 'setKey',
+  'setSettings', 'saveExtras', 'addLoss', 'deleteLoss', 'addFeedback', 'requestChange', 'updateRequest',
+  'addQuote', 'updateQuote', 'addMarket', 'deleteMarket'];
 
 function doPost(e) {
   var p = (e && e.parameter) || {};
@@ -107,7 +160,7 @@ function handleAction_(body) {
   var action = body.action;
   if (action === 'createOrder') {
     var res = createOrder(body.order || {}, body.key);
-    return { ok: true, orderId: res.orderId, amount: res.amount, packs: res.packs };
+    return { ok: true, orderId: res.orderId, amount: res.amount, packs: res.packs, extras: res.extras };
   }
   if (action === 'updateOrder') {
     requireKey(body.key);
@@ -134,6 +187,53 @@ function handleAction_(body) {
   }
   if (action === 'setKey') {
     return setKey_(body.newKey, body.oldKey);
+  }
+
+  /* ---- v2.0 ---- */
+  if (action === 'setSettings') {
+    requireKey(body.key);
+    return saveSettings_(body.settings || {});
+  }
+  if (action === 'saveExtras') {
+    requireKey(body.key);
+    return saveExtras_(body.items || []);
+  }
+  if (action === 'addLoss') {
+    requireKey(body.key);
+    return addLoss_(body.loss || {});
+  }
+  if (action === 'deleteLoss') {
+    requireKey(body.key);
+    deleteRowById_(TAB_LOSS, '기록ID', body.id);
+    return { ok: true };
+  }
+  if (action === 'addFeedback') {
+    return addFeedback_(body.feedback || {});
+  }
+  if (action === 'requestChange') {
+    return requestChange_(body.request || {});
+  }
+  if (action === 'updateRequest') {
+    requireKey(body.key);
+    updateRequest_(body.id, body.status);
+    return { ok: true };
+  }
+  if (action === 'addQuote') {
+    return addQuote_(body.quote || {});
+  }
+  if (action === 'updateQuote') {
+    requireKey(body.key);
+    updateQuote_(body.id, body.status);
+    return { ok: true };
+  }
+  if (action === 'addMarket') {
+    requireKey(body.key);
+    return addMarket_(body.market || {});
+  }
+  if (action === 'deleteMarket') {
+    requireKey(body.key);
+    deleteRowById_(TAB_MARKET, '기록일시', body.id);
+    return { ok: true };
   }
   return { ok: false, error: 'unknown action: ' + action };
 }
@@ -186,11 +286,50 @@ function sheet_(name) {
   return sh;
 }
 
+/* 없으면 null — 새 탭이 아직 없는 예전 시트에서도 나머지 기능이 돌아가게 합니다 */
+function sheetOpt_(name) {
+  try { return ss_().getSheetByName(name); } catch (e) { return null; }
+}
+
+var TABS_SPEC = [
+  [TAB_SETTING, SETTING_HEAD],
+  [TAB_EXTRA, EXTRA_HEAD],
+  [TAB_LOSS, LOSS_HEAD],
+  [TAB_FEED, FEED_HEAD],
+  [TAB_REQ, REQ_HEAD],
+  [TAB_QUOTE, QUOTE_HEAD],
+  [TAB_MARKET, MARKET_HEAD]
+];
+
+/* 새 탭을 필요한 순간에 만듭니다. 만들 수 없는 환경이면 조용히 넘어갑니다. */
+function ensureTabs_() {
+  var made = [];
+  var ss;
+  try { ss = ss_(); } catch (e) { return made; }
+  for (var i = 0; i < TABS_SPEC.length; i++) {
+    var name = TABS_SPEC[i][0];
+    var head = TABS_SPEC[i][1];
+    try {
+      if (ss.getSheetByName(name)) continue;
+      if (typeof ss.insertSheet !== 'function') continue;
+      var sh = ss.insertSheet(name);
+      sh.getRange(1, 1, 1, head.length).setValues([head]);
+      try {
+        sh.getRange(1, 1, 1, head.length).setFontWeight('bold').setBackground('#FDEEF0');
+        sh.setFrozenRows(1);
+      } catch (e2) { /* 꾸미기 실패는 무시 */ }
+      made.push(name);
+    } catch (e3) { /* 권한·이름 문제 등은 무시하고 기본값으로 동작 */ }
+  }
+  return made;
+}
+
 function readTable_(name) {
   var sh = sheet_(name);
   var last = sh.getLastRow();
   if (last < 1) return { sheet: sh, head: [], rows: [] };
-  var values = sh.getRange(1, 1, last, sh.getLastColumn()).getValues();
+  var width = Math.max(1, sh.getLastColumn());
+  var values = sh.getRange(1, 1, last, width).getValues();
   var head = values[0].map(function (v) { return String(v).trim(); });
   var rows = [];
   for (var i = 1; i < values.length; i++) {
@@ -202,6 +341,26 @@ function readTable_(name) {
     rows.push(o);
   }
   return { sheet: sh, head: head, rows: rows };
+}
+
+function readOpt_(name) {
+  var sh = sheetOpt_(name);
+  if (!sh) return [];
+  var last = sh.getLastRow();
+  if (last < 2) return [];
+  var width = Math.max(1, sh.getLastColumn());
+  var values = sh.getRange(1, 1, last, width).getValues();
+  var head = values[0].map(function (v) { return String(v).trim(); });
+  var rows = [];
+  for (var i = 1; i < values.length; i++) {
+    var row = values[i];
+    var empty = row.every(function (v) { return v === '' || v === null; });
+    if (empty) continue;
+    var o = { _row: i + 1 };
+    for (var c = 0; c < head.length; c++) o[head[c]] = row[c];
+    rows.push(o);
+  }
+  return rows;
 }
 
 function nowDate_() { return new Date(); }
@@ -220,6 +379,37 @@ function num_(v) {
   if (v === '' || v === null || v === undefined) return 0;
   var n = Number(String(v).replace(/[^0-9.\-]/g, ''));
   return isNaN(n) ? 0 : n;
+}
+
+function text_(v, max) {
+  var s = String(v === null || v === undefined ? '' : v).replace(/\s+/g, ' ').trim();
+  if (max && s.length > max) s = s.slice(0, max);
+  return s;
+}
+
+function shiftDate_(dayText, days) {
+  var m = String(dayText || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return dayText;
+  var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  d.setDate(d.getDate() + days);
+  return dateText_(d);
+}
+
+function weekday_(dayText) {
+  var m = String(dayText || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return -1;
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getDay();
+}
+
+/* 'yyyy-MM-dd' 오늘 */
+function todayText_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); }
+
+/* 오늘 받으실 수 있는 가장 이른 날 (8시가 지났으면 내일) */
+function firstHopeDate_() {
+  var now = new Date();
+  var h = Number(Utilities.formatDate(now, TZ, 'HH'));
+  var t = todayText_();
+  return h >= (num_(getSettingsMap_()['마감시각']) || CUTOFF_HOUR) ? shiftDate_(t, 1) : t;
 }
 
 /* ===== 가격 ===== */
@@ -297,6 +487,23 @@ function getOrders() {
       note: String(r['비고'] || '')
     };
   });
+}
+
+function packsOf_(o) { return (PACKS[o.size] || 1) * (Number(o.qty) || 0); }
+
+/* 수령방식 문자열에서 매장 픽업 / 직배송 / 택배를 구분합니다 */
+function methodKind_(method) {
+  var m = String(method || '');
+  if (m.indexOf('픽업') >= 0) return 'pickup';
+  if (m.indexOf('직배송') >= 0) return 'delivery';
+  if (m.indexOf('택배') >= 0) return 'parcel';
+  return '';
+}
+
+function methodSlot_(method) {
+  var m = String(method || '');
+  var i = m.indexOf('·');
+  return i >= 0 ? m.slice(i + 1).trim() : '';
 }
 
 /* ===== 손님용 내 주문 확인 ===== */
@@ -394,9 +601,21 @@ function getMyOrders(name, phone) {
   });
 }
 
-function nextId_(prefix, head) {
-  var t = readTable_(prefix === 'M' ? TAB_ORDER : TAB_FARM);
-  var idHead = prefix === 'M' ? '주문ID' : '정산ID';
+/* 같은 성함·번호로 들어온 전체 주문 수 (단골 뱃지에 씁니다) */
+function countMyOrders_(name, phone) {
+  var nm = nameKey_(name);
+  var ph = phoneKey_(phone);
+  if (!nm || !ph) return 0;
+  var n = 0;
+  readTable_(TAB_ORDER).rows.forEach(function (r) {
+    if (nameKey_(r['고객명']) === nm && phoneKey_(r['연락처']) === ph) n++;
+  });
+  return n;
+}
+
+/* ===== 번호 만들기 ===== */
+function nextId_(prefix, tabName, idHead) {
+  var t = readTable_(tabName);
   var day = Utilities.formatDate(new Date(), TZ, 'yyMMdd');
   var base = prefix + day + '-';
   var max = 0;
@@ -410,6 +629,16 @@ function nextId_(prefix, head) {
   return base + ('0' + (max + 1)).slice(-2);
 }
 
+function deleteRowById_(tabName, idHead, id) {
+  var sh = sheet_(tabName);
+  var t = readTable_(tabName);
+  var target = null;
+  t.rows.forEach(function (r) { if (String(r[idHead]) === String(id)) target = r; });
+  if (!target) throw new Error('기록을 찾을 수 없습니다: ' + id);
+  sh.deleteRow(target._row);
+}
+
+/* ===== 주문 만들기 ===== */
 function createOrder(order, key) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -419,7 +648,8 @@ function createOrder(order, key) {
     var size = String(order.size || '500g').trim();
     var qty = Math.min(99, Math.max(1, Math.round(num_(order.qty) || 1)));
     var method = String(order.method || '매장 픽업').trim();
-    var hopeDate = String(order.hopeDate || '').trim() || dateText_(new Date());
+    var slot = String(order.slot || '').trim();
+    var hopeDate = String(order.hopeDate || '').trim();
     var address = String(order.address || '').trim();
     var memo = String(order.memo || '').trim();
     var payMethod = String(order.payMethod || order.pay || '계좌이체').trim();
@@ -428,20 +658,54 @@ function createOrder(order, key) {
     if (!PACKS[size]) size = '500g';
     if (method === '전국 택배' && size === '500g') throw new Error('택배는 1kg·2kg만 가능합니다');
 
-    var unit = priceOf_(size);
-    var goods = unit * qty;
-    var ship = 0;
-    if (method === '김제 직배송') ship = (GRAMS[size] * qty >= 1000) ? 0 : SHIP_FEE_500;
-    var amount = goods + ship;
-
-    // 관리자가 직접 넣은 주문은 금액을 지정할 수 있습니다(키가 맞을 때만)
+    // 관리자가 직접 넣은 주문은 금액·날짜를 지정할 수 있습니다(키가 맞을 때만)
     var manual = !!order.manual;
     var keyOk = false;
     try { requireKey(key); keyOk = true; } catch (e) { keyOk = false; }
-    if (manual && keyOk && num_(order.amount) > 0) amount = num_(order.amount);
+    var manualOk = manual && keyOk;
 
-    var id = nextId_('M');
-    var note = manual ? '직접 추가' : '';
+    // 수령일은 8시 마감을 지킵니다 (관리자 수동 입력은 예외)
+    if (!manualOk) {
+      var first = firstHopeDate_();
+      if (!hopeDate || hopeDate < first) hopeDate = first;
+      if (method === '매장 픽업' && weekday_(hopeDate) === 0) {
+        throw new Error('일요일은 매장 픽업이 없습니다. 직배송으로 골라 주세요');
+      }
+    }
+    if (!hopeDate) hopeDate = dateText_(new Date());
+
+    var unit = priceOf_(size);
+    var goods = unit * qty;
+
+    // 추가 메뉴 · 선물세트 (서버에 저장된 가격만 인정합니다)
+    var picked = [];
+    var extrasSum = 0;
+    var wanted = Array.isArray(order.extras) ? order.extras : [];
+    if (wanted.length) {
+      var catalog = getExtras(false);
+      var byName = {};
+      catalog.forEach(function (it) { byName[nameKey_(it.name)] = it; });
+      wanted.forEach(function (w) {
+        var it = byName[nameKey_(w && w.name)];
+        if (!it) return;
+        if (it.on !== 'Y' || it.soldOut === 'Y' || !it.price) return;
+        var n = Math.min(20, Math.max(1, Math.round(num_(w.qty) || 1)));
+        extrasSum += it.price * n;
+        picked.push({ name: it.name, kind: it.kind, price: it.price, qty: n });
+      });
+    }
+
+    var ship = 0;
+    if (method === '김제 직배송') ship = (GRAMS[size] * qty >= 1000) ? 0 : SHIP_FEE_500;
+    var amount = goods + extrasSum + ship;
+    if (manualOk && num_(order.amount) > 0) amount = num_(order.amount);
+
+    var id = nextId_('M', TAB_ORDER, '주문ID');
+    var noteParts = [];
+    if (manualOk) noteParts.push('직접 추가');
+    var extraText = picked.map(function (p) { return p.name + ' ' + p.qty + ' · ' + p.price * p.qty + '원'; }).join(' / ');
+    if (extraText) noteParts.push('추가 ' + extraText);
+
     var parts = [];
     if (address) parts.push(address);
     if (memo) parts.push(memo);
@@ -449,15 +713,16 @@ function createOrder(order, key) {
 
     // 연락처는 앞자리 0이 사라지지 않도록 텍스트로 저장합니다(시트에 '010… 형태)
     var phoneCell = "'" + phone;
+    var methodCell = method + (slot ? ' · ' + slot : '');
 
     sheet_(TAB_ORDER).appendRow([
-      id, nowText(), name, phoneCell, size, qty, method, hopeDate, addrMemo,
-      payMethod, amount, '미결제', '미전달', note
+      id, nowText(), name, phoneCell, size, qty, methodCell, hopeDate, addrMemo,
+      payMethod, amount, '미결제', '미전달', noteParts.join(' · ')
     ]);
 
-    if (!manual) notifyOwner_(id, name, phone, size, qty, method, hopeDate, addrMemo, payMethod, amount);
+    if (!manualOk) notifyOwner_(id, name, phone, size, qty, methodCell, hopeDate, addrMemo, payMethod, amount, picked);
 
-    return { orderId: id, amount: amount, packs: PACKS[size] * qty };
+    return { orderId: id, amount: amount, packs: PACKS[size] * qty, extras: picked };
   } finally {
     lock.releaseLock();
   }
@@ -475,12 +740,7 @@ function updateOrder(orderId, field, value) {
 }
 
 function deleteOrder(orderId) {
-  var sh = sheet_(TAB_ORDER);
-  var t = readTable_(TAB_ORDER);
-  var target = null;
-  t.rows.forEach(function (r) { if (String(r['주문ID']) === String(orderId)) target = r; });
-  if (!target) throw new Error('주문을 찾을 수 없습니다: ' + orderId);
-  sh.deleteRow(target._row);
+  deleteRowById_(TAB_ORDER, '주문ID', orderId);
 }
 
 /* ===== 농장 정산 ===== */
@@ -507,7 +767,7 @@ function addSettlement(farm) {
     var unit = Math.round(num_(farm.unit));
     if (packs <= 0) throw new Error('팩수가 없습니다');
     if (unit <= 0) throw new Error('매입단가가 없습니다');
-    var id = nextId_('F');
+    var id = nextId_('F', TAB_FARM, '정산ID');
     var date = String(farm.date || '').trim() || dateText_(new Date());
     sheet_(TAB_FARM).appendRow([id, date, packs, unit, packs * unit, '미송금', String(farm.memo || '')]);
     return { ok: true, settlementId: id, amount: packs * unit };
@@ -527,15 +787,371 @@ function updateSettlement(settlementId, field, value) {
   else throw new Error('바꿀 수 없는 항목입니다: ' + field);
 }
 
+/* ===== 설정 ===== */
+function readSettingsRows_() {
+  return readOpt_(TAB_SETTING);
+}
+
+function getSettingsMap_() {
+  var map = {};
+  readSettingsRows_().forEach(function (r) {
+    var k = String(r['항목'] || '').trim();
+    if (!k) return;
+    map[k] = String(r['값'] === null || r['값'] === undefined ? '' : r['값']);
+  });
+  return map;
+}
+
+function getSetting_(map, key) {
+  if (map[key] !== undefined && map[key] !== '') return map[key];
+  return SETTING_DEFAULTS[key] !== undefined ? SETTING_DEFAULTS[key] : '';
+}
+
+/* 손님 화면에 내보내는 값 (개인정보·내부 메모는 넣지 않습니다) */
+function getPublicInfo() {
+  ensureTabs_();
+  var m = getSettingsMap_();
+  var cutoff = num_(getSetting_(m, '마감시각')) || CUTOFF_HOUR;
+  var prep = num_(getSetting_(m, '오늘준비팩'));
+  var today = todayText_();
+  var sold = 0;
+  readOpt_(TAB_ORDER).forEach(function (r) {
+    if (dateText_(r['수령희망일']) !== today) return;
+    if (/취소|환불/.test(String(r['전달상태'] || '') + String(r['비고'] || ''))) return;
+    sold += packsOf_({ size: String(r['규격'] || ''), qty: num_(r['수량']) || 1 });
+  });
+  var loss = 0;
+  readOpt_(TAB_LOSS).forEach(function (r) {
+    if (dateText_(r['날짜']) === today) loss += num_(r['팩수']);
+  });
+  var remain = prep > 0 ? Math.max(0, prep - sold - loss) : null;
+
+  return {
+    version: VERSION,
+    notice: getSetting_(m, '공지'),
+    soldout: String(getSetting_(m, '품절')).toUpperCase() === 'Y',
+    cutoffHour: cutoff,
+    pickupSlots: PICKUP_SLOTS,
+    deliverySlots: DELIVERY_SLOTS,
+    remainPacks: remain,
+    prepPacks: prep,
+    address: getSetting_(m, '매장주소'),
+    phone: getSetting_(m, '매장전화'),
+    hours: getSetting_(m, '운영시간'),
+    pickupNote: getSetting_(m, '픽업안내'),
+    deliverNote: getSetting_(m, '배송안내'),
+    bank: getSetting_(m, '계좌은행'),
+    account: getSetting_(m, '계좌번호'),
+    holder: getSetting_(m, '예금주'),
+    kakao: getSetting_(m, '카톡채널'),
+    openChat: getSetting_(m, '오픈채팅'),
+    groupChat: getSetting_(m, '공구방'),
+    bulkUnit: num_(getSetting_(m, '대량단가')) || 28000,
+    bulkMin: num_(getSetting_(m, '대량최소')) || 5,
+    goal: num_(getSetting_(m, '월목표')) || 10000000,
+    giftNote: getSetting_(m, '선물세트안내')
+  };
+}
+
+function saveSettings_(settings) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    ensureTabs_();
+    var sh = sheet_(TAB_SETTING);
+    var t = readTable_(TAB_SETTING);
+    var stamp = nowText();
+    var saved = 0;
+    Object.keys(settings || {}).forEach(function (key) {
+      var k = String(key || '').trim();
+      if (!k) return;
+      var v = settings[key];
+      v = (v === null || v === undefined) ? '' : String(v);
+      if (v.length > 500) v = v.slice(0, 500);
+      var target = null;
+      t.rows.forEach(function (r) { if (String(r['항목']).trim() === k) target = r; });
+      if (target) {
+        sh.getRange(target._row, 2).setValue(v);
+        sh.getRange(target._row, 3).setValue(stamp);
+      } else {
+        sh.appendRow([k, v, stamp]);
+      }
+      saved++;
+    });
+    return { ok: true, saved: saved, updated: stamp };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ===== 추가 메뉴 · 선물세트 ===== */
+function getExtras(publicOnly) {
+  var rows = readOpt_(TAB_EXTRA);
+  var out = rows.map(function (r) {
+    return {
+      name: String(r['이름'] || '').trim(),
+      kind: String(r['구분'] || '추가').trim() || '추가',
+      price: num_(r['가격']),
+      on: String(r['사용'] || 'N').toUpperCase() === 'Y' ? 'Y' : 'N',
+      soldOut: String(r['품절'] || 'N').toUpperCase() === 'Y' ? 'Y' : 'N',
+      memo: String(r['메모'] || '')
+    };
+  }).filter(function (it) { return !!it.name; });
+  if (!out.length) out = DEFAULT_EXTRAS.map(function (x) { return { name: x.name, kind: x.kind, price: x.price, on: x.on, soldOut: x.soldOut, memo: x.memo }; });
+  if (publicOnly) {
+    return out.filter(function (it) { return it.on === 'Y'; });
+  }
+  return out;
+}
+
+function saveExtras_(items) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    ensureTabs_();
+    var sh = sheet_(TAB_EXTRA);
+    var last = sh.getLastRow();
+    for (var r = last; r >= 2; r--) sh.deleteRow(r);
+    var stamp = nowText();
+    var n = 0;
+    (items || []).forEach(function (it) {
+      var name = text_(it && it.name, 40);
+      if (!name) return;
+      var kind = String(it.kind || '추가') === '선물세트' ? '선물세트' : '추가';
+      var price = Math.max(0, Math.round(num_(it.price)));
+      var on = it.on === true || String(it.on).toUpperCase() === 'Y' ? 'Y' : 'N';
+      var sold = it.soldOut === true || String(it.soldOut).toUpperCase() === 'Y' ? 'Y' : 'N';
+      sh.appendRow([name, kind, price, on, sold, text_(it.memo, 120), stamp]);
+      n++;
+    });
+    return { ok: true, count: n };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ===== 로스 ===== */
+function getLosses() {
+  return readOpt_(TAB_LOSS).map(function (r) {
+    return {
+      id: String(r['기록ID'] || ''),
+      date: dateText_(r['날짜']),
+      packs: num_(r['팩수']),
+      reason: String(r['이유'] || ''),
+      memo: String(r['메모'] || ''),
+      at: String(r['기록일시'] || '')
+    };
+  });
+}
+
+function addLoss_(loss) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    ensureTabs_();
+    var packs = Math.round(num_(loss.packs));
+    if (packs <= 0) throw new Error('로스 팩수를 넣어 주세요');
+    var date = String(loss.date || '').trim() || todayText_();
+    var id = nextId_('L', TAB_LOSS, '기록ID');
+    sheet_(TAB_LOSS).appendRow([id, date, packs, text_(loss.reason, 40), text_(loss.memo, 200), nowText()]);
+    return { ok: true, id: id };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ===== 피드백 ===== */
+function maskName_(name) {
+  var s = String(name || '').trim();
+  if (!s) return '손님';
+  if (s.length === 1) return s + '님';
+  if (s.length === 2) return s.charAt(0) + '*';
+  return s.charAt(0) + new Array(s.length - 1).join('*');
+}
+
+function getReviews(limit) {
+  return readOpt_(TAB_FEED).slice(-(limit || 5)).reverse().map(function (r) {
+    return {
+      name: maskName_(r['고객명']),
+      star: num_(r['별점']) || 5,
+      text: String(r['한줄'] || ''),
+      at: String(r['기록일시'] || '').slice(0, 10)
+    };
+  });
+}
+
+function getFeedback() {
+  return readOpt_(TAB_FEED).map(function (r) {
+    return {
+      id: String(r['기록ID'] || ''),
+      orderId: String(r['주문ID'] || ''),
+      name: String(r['고객명'] || ''),
+      star: num_(r['별점']) || 5,
+      text: String(r['한줄'] || ''),
+      at: String(r['기록일시'] || '')
+    };
+  });
+}
+
+function addFeedback_(fb) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    ensureTabs_();
+    var orderId = String(fb.orderId || '').trim();
+    var name = String(fb.name || '').trim();
+    var text = text_(fb.text, 200);
+    if (!orderId) throw new Error('주문번호가 없습니다');
+    if (!text) throw new Error('한 줄 소감을 적어 주세요');
+    var order = findOrder_(orderId);
+    if (!order) throw new Error('주문을 찾을 수 없습니다');
+    if (nameKey_(order['고객명']) !== nameKey_(name)) throw new Error('주문하신 성함과 달라요');
+    var id = nextId_('FB', TAB_FEED, '기록ID');
+    var star = Math.min(5, Math.max(1, Math.round(num_(fb.star) || 5)));
+    sheet_(TAB_FEED).appendRow([id, orderId, text_(order['고객명'], 20), star, text, nowText()]);
+    return { ok: true, id: id };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ===== 픽업 시간 변경 · 취소 요청 ===== */
+function getRequests() {
+  return readOpt_(TAB_REQ).map(function (r) {
+    return {
+      id: String(r['요청ID'] || ''),
+      orderId: String(r['주문ID'] || ''),
+      name: String(r['고객명'] || ''),
+      phone: String(r['연락처'] || '').replace(/^'/, ''),
+      kind: String(r['종류'] || ''),
+      slot: String(r['희망시간'] || ''),
+      reason: String(r['사유'] || ''),
+      status: String(r['상태'] || '대기'),
+      at: String(r['요청일시'] || '')
+    };
+  });
+}
+
+function requestChange_(req) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    ensureTabs_();
+    var orderId = String(req.orderId || '').trim();
+    var name = String(req.name || '').trim();
+    var phone = String(req.phone || '').replace(/[^0-9]/g, '');
+    if (!orderId) throw new Error('주문번호가 없습니다');
+    var order = findOrder_(orderId);
+    if (!order) throw new Error('주문을 찾을 수 없습니다');
+    if (nameKey_(order['고객명']) !== nameKey_(name)) throw new Error('주문하신 성함과 달라요');
+    if (phoneKey_(order['연락처']) !== phoneKey_(phone)) throw new Error('주문하실 때 적은 번호와 달라요');
+    var kind = String(req.kind || '').trim();
+    if (['픽업 시간 변경', '배송 시간 변경', '주문 취소'].indexOf(kind) < 0) throw new Error('요청 종류를 골라 주세요');
+    var id = nextId_('R', TAB_REQ, '요청ID');
+    sheet_(TAB_REQ).appendRow([
+      id, orderId, text_(order['고객명'], 20), "'" + phone, kind,
+      text_(req.slot, 40), text_(req.reason, 200), '대기', nowText()
+    ]);
+    return { ok: true, id: id };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function updateRequest_(id, status) {
+  var sh = sheet_(TAB_REQ);
+  var t = readTable_(TAB_REQ);
+  var target = null;
+  t.rows.forEach(function (r) { if (String(r['요청ID']) === String(id)) target = r; });
+  if (!target) throw new Error('요청을 찾을 수 없습니다: ' + id);
+  sh.getRange(target._row, 8).setValue(String(status || '처리완료'));
+}
+
+/* ===== 대량 문의 ===== */
+function getQuotes() {
+  return readOpt_(TAB_QUOTE).map(function (r) {
+    return {
+      id: String(r['문의ID'] || ''),
+      at: String(r['문의일시'] || ''),
+      name: String(r['고객명'] || ''),
+      phone: String(r['연락처'] || '').replace(/^'/, ''),
+      kg: num_(r['수량kg']),
+      hopeDate: dateText_(r['희망일']),
+      memo: String(r['메모'] || ''),
+      status: String(r['상태'] || '대기')
+    };
+  });
+}
+
+function addQuote_(q) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    ensureTabs_();
+    var name = text_(q.name, 30);
+    var phone = String(q.phone || '').replace(/[^0-9]/g, '');
+    var kg = num_(q.kg);
+    if (!name) throw new Error('성함을 적어 주세요');
+    if (phone.length < 9) throw new Error('연락처를 정확히 적어 주세요');
+    if (kg <= 0) throw new Error('필요한 양을 적어 주세요');
+    var id = nextId_('Q', TAB_QUOTE, '문의ID');
+    sheet_(TAB_QUOTE).appendRow([
+      id, nowText(), name, "'" + phone, kg, String(q.hopeDate || ''), text_(q.memo, 200), '대기'
+    ]);
+    var unit = getPublicInfo().bulkUnit;
+    return { ok: true, id: id, unit: unit, estimate: Math.round(kg * unit) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function updateQuote_(id, status) {
+  var sh = sheet_(TAB_QUOTE);
+  var t = readTable_(TAB_QUOTE);
+  var target = null;
+  t.rows.forEach(function (r) { if (String(r['문의ID']) === String(id)) target = r; });
+  if (!target) throw new Error('문의를 찾을 수 없습니다: ' + id);
+  sh.getRange(target._row, 8).setValue(String(status || '처리완료'));
+}
+
+/* ===== 시세 메모 ===== */
+function getMarket() {
+  return readOpt_(TAB_MARKET).map(function (r) {
+    return {
+      id: String(r['기록일시'] || ''),
+      date: dateText_(r['날짜']),
+      price: num_(r['시세']),
+      memo: String(r['메모'] || ''),
+      at: String(r['기록일시'] || '')
+    };
+  });
+}
+
+function addMarket_(m) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    ensureTabs_();
+    var date = String(m.date || '').trim() || todayText_();
+    var price = Math.round(num_(m.price));
+    if (!price) throw new Error('시세를 넣어 주세요');
+    var at = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss');
+    sheet_(TAB_MARKET).appendRow([date, price, text_(m.memo, 200), at]);
+    return { ok: true, at: at };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 /* ===== 요약 ===== */
 function getSummary() {
-  var today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  var today = todayText_();
   var month = today.slice(0, 7);
   var orders = getOrders();
   var farm = getFarm();
   var s = { todayPacks: 0, undelivered: 0, unpaidFarm: 0, monthOrders: 0, monthPacks: 0, monthRevenue: 0, monthPaid: 0, monthCost: 0 };
   orders.forEach(function (o) {
-    var packs = (PACKS[o.size] || 1) * o.qty;
+    var packs = packsOf_(o);
     if (String(o.orderAt).slice(0, 10) === today) s.todayPacks += packs;
     if (o.delivered !== '전달완료') s.undelivered++;
     if (String(o.orderAt).slice(0, 7) === month) {
@@ -548,6 +1164,34 @@ function getSummary() {
     if (String(f.date).slice(0, 7) === month) s.monthCost += f.amount;
   });
   return s;
+}
+
+function getAll() {
+  ensureTabs_();
+  return {
+    ok: true,
+    prices: getPrices(),
+    orders: getOrders(),
+    farm: getFarm(),
+    summary: getSummary(),
+    settings: getSettingsMap_(),
+    extras: getExtras(false),
+    losses: getLosses(),
+    feedback: getFeedback(),
+    requests: getRequests(),
+    quotes: getQuotes(),
+    market: getMarket(),
+    info: getPublicInfo(),
+    version: VERSION,
+    now: nowText()
+  };
+}
+
+function findOrder_(orderId) {
+  var t = readTable_(TAB_ORDER);
+  var found = null;
+  t.rows.forEach(function (r) { if (String(r['주문ID']) === String(orderId)) found = r; });
+  return found;
 }
 
 /* ===== 페이앱 결제 통보 ===== */
@@ -583,7 +1227,7 @@ function handlePayapp(p) {
 }
 
 /* ===== 알림 ===== */
-function notifyOwner_(id, name, phone, size, qty, method, hopeDate, addrMemo, payMethod, amount) {
+function notifyOwner_(id, name, phone, size, qty, method, hopeDate, addrMemo, payMethod, amount, picked) {
   if (!NOTIFY_EMAIL) return;
   try {
     var body = [
@@ -594,6 +1238,7 @@ function notifyOwner_(id, name, phone, size, qty, method, hopeDate, addrMemo, pa
       '규격 ' + size + ' × ' + qty + ' (' + (PACKS[size] * qty) + '팩)',
       '수령 ' + method + ' / ' + hopeDate,
       addrMemo ? '주소·요청 ' + addrMemo : '',
+      (picked && picked.length) ? '추가 ' + picked.map(function (p) { return p.name + ' ' + p.qty + '개'; }).join(' / ') : '',
       '결제 ' + payMethod + ' / ' + amount + '원',
       '',
       '관리 화면에서 확인하세요.'
@@ -622,6 +1267,7 @@ function setupSheets() {
     sh.getRange(1, 1, 1, sh.getLastColumn()).setFontWeight('bold').setBackground('#FDEEF0');
     sh.setFrozenRows(1);
   });
+  ensureTabs_();
   var p = ss.getSheetByName(TAB_PRICE);
   if (p.getLastRow() < 2) {
     p.getRange(2, 1, 3, 5).setValues([
@@ -634,5 +1280,8 @@ function setupSheets() {
 
 /* 관리 화면 없이 브라우저에서 바로 확인할 때 */
 function testAll() {
-  Logger.log(JSON.stringify({ prices: getPrices(), orders: getOrders().length, farm: getFarm().length, summary: getSummary() }, null, 2));
+  Logger.log(JSON.stringify({
+    prices: getPrices(), orders: getOrders().length, farm: getFarm().length,
+    summary: getSummary(), info: getPublicInfo(), tabsMade: ensureTabs_()
+  }, null, 2));
 }
