@@ -643,6 +643,7 @@ footer.foot{text-align:center;color:#B9A8A2;font-size:11.5px;padding:26px 0 8px;
           PayApp.setParam("amount_taxfree", String(amount));
           PayApp.setParam("amount_vat", "0");
           PayApp.setParam("returnurl", location.origin + location.pathname + "?paid=1");
+          PayApp.setParam("redirectpay", "1");
           PayApp.payrequest();
         } catch(e){
           toast("결제창을 열지 못했어요. 사장님께 알려 주세요");
