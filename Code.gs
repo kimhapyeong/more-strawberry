@@ -17,7 +17,7 @@
 
 /* ===== 설정 ===== */
 var SHEET_ID = '15rufTa0CiavMWL5dj_NQbzv6oPNHrNZHlbVFPGg2Rd0';
-var KEY = '0355';                 // 관리 화면 '시트 접속 키'. 바꾸면 admin.html 설정의 접속 키도 같이 바꿔 주세요.
+var KEY = '';                     // 고정 키를 직접 쓰고 싶을 때만 넣으세요. 비워 두면 관리 화면이 처음 연결할 때 자동으로 정합니다.
 var NOTIFY_EMAIL = 'hapyeong2@gmail.com';  // 새 주문 알림 받을 메일. 알림을 끄려면 ''
 var PAYAPP_LINKVAL = '';          // 페이앱 '연동 VALUE'(설정 > 연동정보). 비워 두면 검사하지 않습니다.
 var TZ = 'Asia/Seoul';
@@ -52,7 +52,7 @@ function doGet(e) {
     } else if (action === 'all') {
       requireKey(p.key);
       out = { ok: true, prices: getPrices(), orders: getOrders(), farm: getFarm(), summary: getSummary() };
-    } else if (p.data && ['createOrder', 'updateOrder', 'deleteOrder', 'setPrices', 'addSettlement', 'updateSettlement'].indexOf(action) >= 0) {
+    } else if (p.data && ['createOrder', 'updateOrder', 'deleteOrder', 'setPrices', 'addSettlement', 'updateSettlement', 'setKey'].indexOf(action) >= 0) {
       // POST 가 막히는 환경을 위한 GET 대체 경로 (앱이 자동으로 넘어옵니다)
       var payload = JSON.parse(p.data);
       payload.action = action;
@@ -123,6 +123,9 @@ function handleAction_(body) {
     updateSettlement(body.settlementId, body.field, body.value);
     return { ok: true };
   }
+  if (action === 'setKey') {
+    return setKey_(body.newKey, body.oldKey);
+  }
   return { ok: false, error: 'unknown action: ' + action };
 }
 
@@ -141,8 +144,25 @@ function textOut(s) {
 }
 
 function requireKey(key) {
-  if (!KEY) return;
-  if (String(key || '') !== String(KEY)) throw new Error('키가 맞지 않습니다');
+  var saved = currentKey_();
+  if (!saved) throw new Error('접속 키가 아직 없습니다. 관리 화면에서 먼저 연결해 주세요');
+  if (String(key || '') !== String(saved)) throw new Error('키가 맞지 않습니다');
+}
+
+// 관리 화면이 처음 연결할 때 키를 정합니다(시트 스크립트 속성에만 저장 · 공개되지 않음)
+function currentKey_() {
+  if (KEY) return String(KEY);
+  return PropertiesService.getScriptProperties().getProperty('ORDER_KEY') || '';
+}
+
+function setKey_(newKey, oldKey) {
+  if (KEY) throw new Error('코드에 고정 키가 있어 바꿀 수 없습니다');
+  var k = String(newKey || '');
+  if (k.length < 8) throw new Error('접속 키가 너무 짧습니다');
+  var saved = currentKey_();
+  if (saved && String(oldKey || '') !== String(saved)) throw new Error('다른 기기에서 정한 접속 키가 있습니다');
+  PropertiesService.getScriptProperties().setProperty('ORDER_KEY', k);
+  return { ok: true, provisioned: !saved };
 }
 
 /* ===== 시트 도우미 ===== */
@@ -312,7 +332,8 @@ function createOrder(order, key) {
 
     // 관리자가 직접 넣은 주문은 금액을 지정할 수 있습니다(키가 맞을 때만)
     var manual = !!order.manual;
-    var keyOk = !KEY || String(key || '') === String(KEY);
+    var keyOk = false;
+    try { requireKey(key); keyOk = true; } catch (e) { keyOk = false; }
     if (manual && keyOk && num_(order.amount) > 0) amount = num_(order.amount);
 
     var id = nextId_('M');
