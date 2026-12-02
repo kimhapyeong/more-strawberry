@@ -284,7 +284,7 @@ function getOrders() {
       id: String(r['주문ID'] || ''),
       orderAt: String(r['주문일시'] || ''),
       name: String(r['고객명'] || ''),
-      phone: String(r['연락처'] || ''),
+      phone: String(r['연락처'] || '').replace(/^'/, ''),
       size: String(r['규격'] || ''),
       qty: num_(r['수량']) || 1,
       method: String(r['수령방식'] || ''),
@@ -447,8 +447,11 @@ function createOrder(order, key) {
     if (memo) parts.push(memo);
     var addrMemo = parts.join(' / ');
 
+    // 연락처는 앞자리 0이 사라지지 않도록 텍스트로 저장합니다(시트에 '010… 형태)
+    var phoneCell = "'" + phone;
+
     sheet_(TAB_ORDER).appendRow([
-      id, nowText(), name, phone, size, qty, method, hopeDate, addrMemo,
+      id, nowText(), name, phoneCell, size, qty, method, hopeDate, addrMemo,
       payMethod, amount, '미결제', '미전달', note
     ]);
 

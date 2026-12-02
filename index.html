@@ -107,6 +107,12 @@ textarea{resize:vertical;min-height:60px}
 .chip .t .fee{font-weight:700;font-size:12.5px;color:var(--red);white-space:nowrap}
 .chip .d{font-size:11.8px;color:var(--muted);margin-top:2px}
 .chip.off{opacity:.45}
+.chip .d a.map-link{
+  color:var(--red);font-weight:700;text-decoration:underline;
+  text-underline-offset:2px;text-decoration-thickness:1px
+}
+.chip .d a.map-link:active{opacity:.7}
+footer.foot a.map-link{color:#C98C84;text-decoration:underline;text-underline-offset:2px}
 
 /* 결제 */
 .pay{border:1.5px solid var(--line);border-radius:14px;background:#FFFCFA;margin-bottom:9px;overflow:hidden}
@@ -292,7 +298,7 @@ footer.foot{text-align:center;color:#B9A8A2;font-size:11.5px;padding:26px 0 8px;
       <div class="dot"></div>
       <div class="body">
         <div class="t"><span>매장 픽업</span><span class="fee">무료</span></div>
-        <div class="d">김제시 신풍길 144 모어 · 픽업 시간은 확인 후 안내드려요</div>
+        <div class="d">📍 <a class="map-link" href="https://map.naver.com/p/search/%EC%A0%84%EB%B6%81%20%EA%B9%80%EC%A0%9C%EC%8B%9C%20%EC%8B%A0%ED%92%8D%EA%B8%B8%20144" target="_blank" rel="noopener">전북 김제시 신풍길 144</a> · 픽업 시간은 확인 후 안내드려요</div>
       </div>
     </div>
     <div class="chip" data-method="김제 직배송">
@@ -355,7 +361,7 @@ footer.foot{text-align:center;color:#B9A8A2;font-size:11.5px;padding:26px 0 8px;
               <div class="no">1002-7497-6423</div>
               <div class="owner">예금주 김하평 (모어)</div>
             </div>
-            <button type="button" class="btn-copy" id="copyAcct">계좌 복사</button>
+            <button type="button" class="btn-copy" id="copyAcct">계좌번호 복사</button>
           </div>
         </div>
         <div class="hint">입금하실 때 받는 분 성함을 꼭 남겨 주세요. 주문 접수 후 입금이 확인되면 사장님이 표시해 둡니다.</div>
@@ -393,7 +399,7 @@ footer.foot{text-align:center;color:#B9A8A2;font-size:11.5px;padding:26px 0 8px;
   <div class="card summary" id="summary"></div>
 
   <footer class="foot">
-    카페 모어 · 김제시 신풍길 144<br>
+    카페 모어 · <a class="map-link" href="https://map.naver.com/p/search/%EC%A0%84%EB%B6%81%20%EA%B9%80%EC%A0%9C%EC%8B%9C%20%EC%8B%A0%ED%92%8D%EA%B8%B8%20144" target="_blank" rel="noopener">김제시 신풍길 144</a><br>
     주문 문의 010-9799-0355
   </footer>
 </div>
@@ -826,7 +832,7 @@ footer.foot{text-align:center;color:#B9A8A2;font-size:11.5px;padding:26px 0 8px;
       html += '<div class="line"><div><div class="bank">' + ACCOUNT.bank + "</div>";
       html += '<div class="no">' + ACCOUNT.number + "</div>";
       html += '<div class="owner">예금주 ' + ACCOUNT.holder + "</div></div>";
-      html += '<button type="button" class="btn-copy" id="copyAcct2">계좌 복사</button></div></div>';
+      html += '<button type="button" class="btn-copy" id="copyAcct2">계좌번호 복사</button></div></div>';
       html += '<p class="hint" style="margin-top:10px">' + won(amount) + "을 보내 주시면 입금 확인 후 전달 준비를 시작해요.</p>";
     }
     html += '<button type="button" class="btn-ghost" id="newOrder" style="margin-top:16px">새로 주문하기</button>';
@@ -970,6 +976,11 @@ footer.foot{text-align:center;color:#B9A8A2;font-size:11.5px;padding:26px 0 8px;
         paintSummary();
       });
     });
+    // 지도 링크는 수령방식 선택을 건드리지 않게 합니다
+    $$(".map-link").forEach(function(a){
+      a.addEventListener("click", function(ev){ ev.stopPropagation(); });
+    });
+
     $("#copyAcct").onclick = function(ev){ ev.stopPropagation(); copyText(ACCOUNT.number, "계좌번호를 복사했어요"); };
     $("#submit").onclick = submit;
 
