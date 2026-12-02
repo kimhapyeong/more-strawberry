@@ -792,6 +792,8 @@ details.setup ol{margin:9px 0 0;padding-left:18px;font-size:12.3px;color:#6B5751
         var b = $("#banner");
         b.classList.add("on");
         b.innerHTML = "이 기기의 접속 키가 시트와 달라요. 다른 폰에서 쓰던 접속 키를 <b>설정</b> 탭에 넣어 주세요. (" + esc(e.message) + ")";
+        if ($("#connBadge")){ $("#connBadge").className = "badge no"; $("#connBadge").textContent = "연결 안 됨"; }
+        paintFail();
       });
   }
   $("#pinGo").onclick = function(){
@@ -1374,7 +1376,7 @@ details.setup ol{margin:9px 0 0;padding-left:18px;font-size:12.3px;color:#6B5751
       $("#shopState").className = "badge " + (sold ? "red" : "ok");
       $("#shopState").textContent = sold ? "품절 마감" : "판매 중";
     }
-    setVal("#noticeInput", st["공지"] || "");
+    setVal("#noticeInput", st["공지"] || "당일 전달은 오전 8시까지 주문해 주세요. 8시가 지나면 다음 날로 예약됩니다.");
     setVal("#prepPacks", st["오늘준비팩"] || "");
     setVal("#cutoffHour", st["마감시각"] || "8");
     setVal("#goalInput", st["월목표"] || "10000000");

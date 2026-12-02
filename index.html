@@ -1056,6 +1056,7 @@ footer.foot a{color:var(--red);font-weight:800;text-decoration:none}
     var box = $("#extraList");
     if (!box) return;
     var list = usableExtras();
+    if ($("#extraCard")) $("#extraCard").style.display = list.length ? "" : "none";
     if (!list.length){
       box.innerHTML = '<div class="hint" style="padding:12px 0">오늘은 함께 담을 수 있는 메뉴가 없어요.</div>';
       return;
