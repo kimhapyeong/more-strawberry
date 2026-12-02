@@ -40,9 +40,18 @@ function doGet(e) {
   try {
     var action = p.action || 'prices';
     if (action === 'ping') {
-      out = { ok: true, now: nowText(), version: '1.1' };
+      out = { ok: true, now: nowText(), version: '1.2' };
     } else if (action === 'prices') {
       out = { ok: true, prices: getPrices() };
+    } else if (action === 'myorders') {
+      // 손님용: 로그인 없이 성함 + 휴대폰 번호가 둘 다 맞을 때만 내 주문을 돌려줍니다
+      var qName = String(p.name || '').trim();
+      var qPhone = String(p.phone || '').trim();
+      if (!nameKey_(qName) || !phoneKey_(qPhone)) {
+        out = { ok: false, error: '성함과 휴대폰 번호를 모두 입력해 주세요' };
+      } else {
+        out = { ok: true, orders: getMyOrders(qName, qPhone) };
+      }
     } else if (action === 'orders') {
       requireKey(p.key);
       out = { ok: true, orders: getOrders() };
@@ -287,6 +296,101 @@ function getOrders() {
       delivered: String(r['전달상태'] || ''),
       note: String(r['비고'] || '')
     };
+  });
+}
+
+/* ===== 손님용 내 주문 확인 ===== */
+var MY_ORDER_LIMIT = 30;          // 한 번에 돌려줄 최대 건수
+
+function digits_(v) {
+  return String(v === null || v === undefined ? '' : v).replace(/[^0-9]/g, '');
+}
+
+/* 비교용 번호: 하이픈·국가번호·앞자리 0 유무가 달라도 같은 번호로 봅니다
+   (시트에 숫자로 저장되어 앞의 0이 사라진 경우도 손님이 그대로 조회할 수 있게) */
+function phoneKey_(v) {
+  var d = digits_(v);
+  if (!d) return '';
+  if (d.indexOf('0082') === 0) d = d.slice(4);
+  else if (d.indexOf('82') === 0 && d.length > 10) d = d.slice(2);
+  if (d.length > 10) d = d.slice(-10);
+  return d;
+}
+
+/* 비교용 성함: 앞뒤·중간 공백만 무시하고 글자는 정확히 같아야 합니다 */
+function nameKey_(v) {
+  return String(v === null || v === undefined ? '' : v).replace(/\s+/g, '').toLowerCase();
+}
+
+function timeText_(v) {
+  if (!v) return '';
+  if (v instanceof Date) return Utilities.formatDate(v, TZ, 'yyyy-MM-dd HH:mm');
+  var s = String(v).trim();
+  var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})[ T]+(\d{1,2}):(\d{2})/);
+  if (m) {
+    return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2) +
+      ' ' + ('0' + m[4]).slice(-2) + ':' + m[5];
+  }
+  return s;
+}
+
+function sortKey_(v) {
+  if (v instanceof Date) return Number(Utilities.formatDate(v, TZ, 'yyyyMMddHHmmss')) || 0;
+  var d = digits_(v);
+  return d ? Number(d) || 0 : 0;
+}
+
+/* 주소는 시/군 + 동/읍/면까지만 남기고 나머지는 가립니다 (개인정보 보호) */
+function areaText_(v) {
+  var s = String(v === null || v === undefined ? '' : v).replace(/\([^)]*\)/g, ' ').trim();
+  if (!s) return '';
+  var parts = s.split(/[\s,\/]+/);
+  var keep = [];
+  for (var i = 0; i < parts.length && keep.length < 2; i++) {
+    var part = parts[i];
+    if (!part) continue;
+    if (!keep.length) {
+      if (/(시|군)$/.test(part)) keep.push(part);
+      else if (i >= 2) break;
+    } else if (/(구|동|읍|면)$/.test(part)) {
+      keep.push(part);
+    }
+  }
+  return keep.join(' ');
+}
+
+/* 성함과 번호가 둘 다 맞는 주문만 최신순으로 · 주소·메모 원문은 담지 않습니다 */
+function getMyOrders(name, phone) {
+  var nm = nameKey_(name);
+  var ph = phoneKey_(phone);
+  if (!nm || !ph) return [];
+  var t = readTable_(TAB_ORDER);
+  var hits = [];
+  t.rows.forEach(function (r) {
+    if (nameKey_(r['고객명']) !== nm) return;
+    if (phoneKey_(r['연락처']) !== ph) return;
+    var size = String(r['규격'] || '').trim();
+    var qty = Math.max(1, num_(r['수량']) || 1);
+    hits.push({
+      id: String(r['주문ID'] || ''),
+      orderAt: timeText_(r['주문일시']),
+      size: size,
+      qty: qty,
+      packs: (PACKS[size] || 1) * qty,
+      method: String(r['수령방식'] || ''),
+      hopeDate: dateText_(r['수령희망일']),
+      payMethod: String(r['결제방식'] || ''),
+      amount: num_(r['금액']),
+      paid: String(r['입금_결제상태'] || ''),
+      delivered: String(r['전달상태'] || ''),
+      area: areaText_(r['주소_메모']),
+      _sort: sortKey_(r['주문일시'])
+    });
+  });
+  hits.sort(function (a, b) { return b._sort - a._sort; });
+  return hits.slice(0, MY_ORDER_LIMIT).map(function (o) {
+    delete o._sort;
+    return o;
   });
 }
 
