@@ -372,7 +372,7 @@ footer.foot a{color:var(--red);font-weight:800;text-decoration:none}
   <h2>오늘은 마감됐어요</h2>
   <p id="soldoutMsg">오늘 준비한 딸기가 모두 나갔어요. 내일 아침에 다시 열려요.</p>
   <div class="acts">
-    <a class="btn-soft" id="soldoutKakao" data-f="47" href="http://pf.kakao.com/_MQzxdG" target="_blank" rel="noopener">카톡으로 내일 소식 받기</a>
+    <a class="btn-soft" id="soldoutKakao" data-f="47" href="https://open.kakao.com/o/sENyBhYi" target="_blank" rel="noopener">카톡으로 내일 소식 받기</a>
     <button type="button" class="btn-ghost" id="soldoutLookup">내 주문 확인</button>
     <button type="button" class="btn-ghost" id="soldoutClose" style="border:0;color:var(--muted);font-size:12.5px">그냥 둘러보기</button>
   </div>
@@ -459,7 +459,7 @@ footer.foot a{color:var(--red);font-weight:800;text-decoration:none}
     <div class="est" id="bulkEst">1kg당 <b>28,000원</b> 기준으로 계산해 드려요. 최종 금액은 사장님 확인 후 안내드려요.</div>
     <div class="row2" style="margin-top:10px;grid-template-columns:1fr 1fr 1fr;gap:6px">
       <button type="button" class="btn-soft" id="bulkAsk" style="padding:11px 4px;font-size:12.8px">견적 요청</button>
-      <a class="btn-ghost" id="bulkKakao" href="http://pf.kakao.com/_MQzxdG" target="_blank" rel="noopener" style="padding:11px 4px;font-size:12.8px">카톡</a>
+      <a class="btn-ghost" id="bulkKakao" href="https://open.kakao.com/o/sENyBhYi" target="_blank" rel="noopener" style="padding:11px 4px;font-size:12.8px">카톡</a>
       <a class="btn-ghost" id="bulkSms" href="sms:01097990355" style="padding:11px 4px;font-size:12.8px">문자</a>
     </div>
   </div>
@@ -620,8 +620,7 @@ footer.foot a{color:var(--red);font-weight:800;text-decoration:none}
     카페 모어 · 전북 김제시 신풍길 144<br>
     <span id="footHours">매일 10:00~19:00</span>
     <div class="hub" data-f="20">
-      <a data-f="90" href="http://pf.kakao.com/_MQzxdG" target="_blank" rel="noopener">카톡 채널</a>
-      <a id="hubOpen" href="https://open.kakao.com/o/sENyBhYi" target="_blank" rel="noopener">1:1 오픈채팅</a>
+      <a id="hubOpen" data-f="90" href="https://open.kakao.com/o/sENyBhYi" target="_blank" rel="noopener">카톡 1:1 문의</a>
       <a id="hubGroup" href="https://open.kakao.com/o/g6s7ChYi" target="_blank" rel="noopener">공구방</a>
       <a href="https://map.naver.com/p/search/%EC%A0%84%EB%B6%81%20%EA%B9%80%EC%A0%9C%EC%8B%9C%20%EC%8B%A0%ED%92%8D%EA%B8%B8%20144" target="_blank" rel="noopener">길찾기</a>
       <a href="tel:01097990355">전화</a>
@@ -639,7 +638,7 @@ footer.foot a{color:var(--red);font-weight:800;text-decoration:none}
   </div>
 </div>
 
-<a class="float-kakao" id="floatKakao" data-f="40" href="http://pf.kakao.com/_MQzxdG" target="_blank" rel="noopener">
+<a class="float-kakao" id="floatKakao" data-f="40" href="https://open.kakao.com/o/sENyBhYi" target="_blank" rel="noopener">
   <span class="ico">💬</span> 카톡 문의
 </a>
 
@@ -761,7 +760,8 @@ footer.foot a{color:var(--red);font-weight:800;text-decoration:none}
   var SHOP_PHONE = "01097990355";
   var PAYAPP = { userid: "hapyeong2", shopname: "모어(MORE)" };
   var SHIP_FEE_500 = 3000;
-  var KAKAO = "http://pf.kakao.com/_MQzxdG";
+  var KAKAO = "https://open.kakao.com/o/sENyBhYi";
+  var GROUP_CHAT = "https://open.kakao.com/o/g6s7ChYi";
   var MAP_URL = "https://map.naver.com/p/search/%EC%A0%84%EB%B6%81%20%EA%B9%80%EC%A0%9C%EC%8B%9C%20%EC%8B%A0%ED%92%8D%EA%B8%B8%20144";
 
   var INFO = {
@@ -772,7 +772,7 @@ footer.foot a{color:var(--red);font-weight:800;text-decoration:none}
     address: "전북 김제시 신풍길 144", phone: "010-9799-0355",
     hours: "매일 10:00~19:00", pickupNote: "", deliverNote: "",
     bank: ACCOUNT.bank, account: ACCOUNT.number, holder: ACCOUNT.holder,
-    kakao: KAKAO, openChat: "", groupChat: "",
+    kakao: KAKAO, openChat: KAKAO, groupChat: GROUP_CHAT,
     bulkUnit: 28000, bulkMin: 5, goal: 10000000,
     giftNote: "매장 픽업 전용 · 예약 12월 8일~10일 · 픽업 12월 15일~25일"
   };
@@ -944,7 +944,7 @@ footer.foot a{color:var(--red);font-weight:800;text-decoration:none}
       ["#floatKakao", "#soldoutKakao", "#bulkKakao"].forEach(function(sel){
         var a = $(sel); if (a) a.href = INFO.kakao;
       });
-      var ch = document.querySelector('.hub a[data-f="90"]'); if (ch) ch.href = INFO.kakao;
+      if ($("#hubOpen")) $("#hubOpen").href = INFO.kakao;
     }
     if (INFO.openChat && $("#hubOpen")) $("#hubOpen").href = INFO.openChat;
     if (INFO.groupChat && $("#hubGroup")) $("#hubGroup").href = INFO.groupChat;
@@ -1394,7 +1394,7 @@ footer.foot a{color:var(--red);font-weight:800;text-decoration:none}
       '<button type="button" class="btn-ghost" id="shareOrder">친구에게 공유</button>' +
       '<button type="button" class="btn-ghost" id="copyOrderLink">링크 복사</button></div>';
     html += '<div class="share-row" style="grid-template-columns:1fr">' +
-      '<a class="btn-soft" data-f="90" href="' + esc(INFO.kakao || KAKAO) + '" target="_blank" rel="noopener">모어 카톡방 들어가기</a></div>';
+      '<a class="btn-soft" data-f="90" href="' + esc(INFO.groupChat || GROUP_CHAT) + '" target="_blank" rel="noopener">모어 카톡방 들어가기</a></div>';
     html += '<button type="button" class="btn-ghost" id="doneLookup" style="margin-top:9px">내 주문 확인</button>';
     html += '<button type="button" class="btn-ghost" id="newOrder" style="margin-top:9px;border:0;color:var(--muted);font-size:12.5px">새로 주문하기</button>';
     html += "</div>";
@@ -1730,7 +1730,7 @@ footer.foot a{color:var(--red);font-weight:800;text-decoration:none}
       '<div class="row"><span>품목</span><b>생딸기 ' + esc(o.size) + " × " + esc(o.qty) + " (" + esc(o.packs || PACKS[o.size] * o.qty) + "팩)</b></div>" +
       rows +
       '<div class="tot"><span>합계</span><span>' + won(o.amount) + "</span></div>" +
-      '<div class="foot">모어 생딸기 주문 영수증<br>문의는 카톡 채널로 부탁드려요</div>' +
+      '<div class="foot">모어 생딸기 주문 영수증<br>문의는 카톡 1:1 채팅으로 부탁드려요</div>' +
       "</div>";
     openSheet("receiptWrap");
   }

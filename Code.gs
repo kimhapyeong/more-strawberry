@@ -64,7 +64,7 @@ var SETTING_DEFAULTS = {
   '계좌은행': '토스뱅크',
   '계좌번호': '1002-7497-6423',
   '예금주': '김하평 (모어)',
-  '카톡채널': 'http://pf.kakao.com/_MQzxdG',
+  '카톡채널': 'https://open.kakao.com/o/sENyBhYi',   // 손님 문의는 1:1 오픈채팅으로 바로 이어짐
   '오픈채팅': 'https://open.kakao.com/o/sENyBhYi',
   '공구방': 'https://open.kakao.com/o/g6s7ChYi',
   '대량단가': '28000',
