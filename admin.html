@@ -37,7 +37,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:18p
 
 .summary{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:12px}
 .sumcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 11px;box-shadow:var(--shadow)}
-.sumcard .k{font-size:11px;color:var(--muted);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sumcard .k{font-size:11px;color:var(--muted);font-weight:800;line-height:1.3}
 .sumcard .v{font-size:18px;font-weight:800;margin-top:3px;letter-spacing:-.02em}
 .sumcard .v small{font-size:11px;font-weight:800;color:var(--muted);margin-left:2px}
 .sumcard.warn .v{color:var(--red)}
@@ -313,7 +313,10 @@ details.setup ol{margin:9px 0 0;padding-left:18px;font-size:12.3px;color:#6B5751
     <div class="card">
       <div class="hd"><h3>농장 발주량</h3><span class="badge no" id="orderBadge">오늘 0팩</span></div>
       <div class="bd">
-        <div class="stat" id="orderStat"></div>
+        <div class="stat" id="orderStat">
+          <div class="statbox"><div class="k">오늘</div><div class="v">0<small>팩</small></div></div>
+          <div class="statbox"><div class="k">내일</div><div class="v">0<small>팩</small></div></div>
+        </div>
         <div class="row" style="margin-top:10px">
           <button type="button" class="btn sm" id="copyOrderMsg" data-f="18" style="flex:1">형님께 보낼 문구 복사</button>
           <button type="button" class="btn ghost sm" id="addFarmJump" style="flex:1">입고 추가</button>
