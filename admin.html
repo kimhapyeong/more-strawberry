@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFDF9">
+<meta name="robots" content="noindex,nofollow">
+<title>모어 생딸기 관리 | MORE</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍓</text></svg>">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<script src="config.js"></script>
+<style>
+:root{
+  --bg:#FBF8F5; --card:#FFFFFF; --ink:#2A1F1E; --muted:#8A756F; --line:#EEE2DA;
+  --red:#D93A4A; --red-soft:#FDEEF0; --green:#1E8A5F; --green-soft:#EAF7F1; --amber:#B7791F; --amber-soft:#FFF6E5;
+  --shadow:0 6px 22px rgba(120,80,70,.06); --radius:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,-apple-system,sans-serif;
+  font-size:14.5px;line-height:1.55;letter-spacing:-.01em;padding-bottom:calc(30px + env(safe-area-inset-bottom))
+}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 0 12px;gap:10px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px}
+.brand .tag{font-size:10.5px;font-weight:700;color:var(--red);background:var(--red-soft);padding:3px 7px;border-radius:6px;letter-spacing:.04em}
+.hbtn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 11px;font-family:inherit;font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer}
+
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.sumcard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 13px;box-shadow:var(--shadow)}
+.sumcard .k{font-size:11.5px;color:var(--muted);font-weight:700}
+.sumcard .v{font-size:19px;font-weight:800;margin-top:3px;letter-spacing:-.02em}
+.sumcard .v small{font-size:12px;font-weight:700;color:var(--muted);margin-left:2px}
+.sumcard.warn .v{color:var(--red)}
+
+.tabs{display:flex;gap:6px;background:#fff;border:1px solid var(--line);border-radius:13px;padding:5px;margin:6px 0 14px;position:sticky;top:0;z-index:20;box-shadow:var(--shadow)}
+.tabs button{
+  flex:1;border:0;background:transparent;border-radius:9px;padding:9px 6px;font-family:inherit;
+  font-size:13px;font-weight:800;color:var(--muted);cursor:pointer
+}
+.tabs button.on{background:var(--red);color:#fff}
+
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:11px;overflow:hidden}
+.card .hd{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.card .hd h3{margin:0;font-size:14px;font-weight:800}
+.card .bd{padding:13px 14px}
+.card .bd.tight{padding:0}
+
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;padding:3px 8px;border-radius:20px}
+.badge.ok{background:var(--green-soft);color:var(--green)}
+.badge.no{background:var(--amber-soft);color:var(--amber)}
+.badge.pickup{background:#EEF3FB;color:#2F5FA8}
+
+.order{padding:13px 14px;border-bottom:1px solid var(--line)}
+.order:last-child{border-bottom:0}
+.order .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.order .nm{font-weight:800;font-size:15px}
+.order .nm span{font-weight:600;color:var(--muted);font-size:12px;margin-left:6px}
+.order .amt{font-weight:800;font-size:15.5px;letter-spacing:-.02em;white-space:nowrap}
+.order .meta{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.6}
+.order .meta b{color:var(--ink);font-weight:700}
+.order .memo{margin-top:7px;background:#FFFCFA;border:1px dashed var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px;color:#6B5751;white-space:pre-wrap}
+.order .acts{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+.tgl{
+  border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 11px;font-family:inherit;
+  font-size:12.5px;font-weight:800;cursor:pointer;color:var(--muted)
+}
+.tgl.on{border-color:var(--green);background:var(--green-soft);color:var(--green)}
+.tgl:active{transform:scale(.98)}
+.mini{border:0;background:transparent;color:var(--muted);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;padding:7px 4px}
+.mini.red{color:var(--red)}
+
+label.lbl{display:block;font-size:11.8px;font-weight:800;color:var(--muted);margin:0 0 5px}
+input[type=text],input[type=tel],input[type=number],input[type=date],input[type=password],textarea,select{
+  width:100%;border:1px solid var(--line);background:#FFFDFB;border-radius:11px;padding:10px 11px;
+  font-family:inherit;font-size:14.5px;color:var(--ink);outline:none;appearance:none;-webkit-appearance:none
+}
+input:focus,textarea:focus,select:focus{border-color:var(--red);background:#fff}
+textarea{resize:vertical;min-height:54px}
+.grid{display:grid;gap:9px}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:1fr 1fr 1fr}
+.f{margin-bottom:9px}
+.btn{
+  border:0;border-radius:12px;background:var(--red);color:#fff;font-family:inherit;font-size:14.5px;
+  font-weight:800;padding:13px 18px;cursor:pointer;box-shadow:0 6px 16px rgba(217,58,74,.2);width:100%
+}
+.btn:active{transform:scale(.99)}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.btn.sm{padding:10px 13px;font-size:13px;width:auto}
+.hint{font-size:11.8px;color:var(--muted);margin-top:6px;line-height:1.55}
+.row{display:flex;gap:8px;align-items:center}
+.row > *{flex:1}
+.row > .fix{flex:0 0 auto}
+.empty{padding:26px 16px;text-align:center;color:var(--muted);font-size:13px}
+
+/* 잠금 화면 */
+.lock{
+  position:fixed;inset:0;background:var(--bg);z-index:100;display:flex;align-items:center;justify-content:center;padding:24px
+}
+.lock .box{width:100%;max-width:320px;text-align:center}
+.lock .ico{font-size:38px}
+.lock h1{font-size:19px;font-weight:800;margin:10px 0 4px}
+.lock p{font-size:13px;color:var(--muted);margin:0 0 18px}
+.lock input{text-align:center;letter-spacing:.5em;font-size:22px;font-weight:800;padding:14px}
+.lock .err{color:var(--red);font-size:12.5px;height:18px;margin-top:8px}
+
+.toast{
+  position:fixed;left:50%;transform:translateX(-50%) translateY(14px);bottom:24px;background:#2A1F1E;color:#fff;
+  padding:11px 18px;border-radius:30px;font-size:13px;opacity:0;pointer-events:none;transition:.22s;z-index:200;max-width:90%;text-align:center
+}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.banner{display:none;background:var(--amber-soft);border:1px solid #F1DCB4;color:#8A5A22;border-radius:12px;padding:11px 13px;font-size:12.5px;margin-bottom:11px;line-height:1.6}
+.banner.on{display:block}
+.hidden{display:none!important}
+details.setup{background:#FFFCFA;border:1px dashed var(--line);border-radius:12px;padding:11px 13px;margin-top:9px}
+details.setup summary{font-size:12.8px;font-weight:800;cursor:pointer;color:#6B5751}
+details.setup ol{margin:9px 0 0;padding-left:18px;font-size:12.3px;color:#6B5751;line-height:1.75}
+</style>
+</head>
+<body>
+
+<!-- 잠금 -->
+<div class="lock" id="lock">
+  <div class="box">
+    <div class="ico">🍓</div>
+    <h1>모어 생딸기 관리</h1>
+    <p>사장님 전용 화면이에요</p>
+    <input type="password" id="pinInput" inputmode="numeric" maxlength="8" placeholder="••••" autocomplete="off">
+    <div class="err" id="pinErr"></div>
+    <button type="button" class="btn" id="pinGo" style="margin-top:6px">열기</button>
+  </div>
+</div>
+
+<div class="wrap hidden" id="app">
+  <header>
+    <div class="brand">🍓 모어 <span class="tag">사장님</span></div>
+    <div style="display:flex;gap:6px">
+      <button type="button" class="hbtn" id="refresh">↻ 새로고침</button>
+      <button type="button" class="hbtn" id="lockBtn">잠그기</button>
+    </div>
+  </header>
+
+  <div class="banner" id="banner"></div>
+
+  <div class="summary">
+    <div class="sumcard">
+      <div class="k">오늘 주문</div>
+      <div class="v" id="sToday">0<small>팩</small></div>
+    </div>
+    <div class="sumcard warn">
+      <div class="k">미전달</div>
+      <div class="v" id="sUndelivered">0<small>건</small></div>
+    </div>
+    <div class="sumcard warn">
+      <div class="k">농장 미송금</div>
+      <div class="v" id="sUnpaid">0<small>원</small></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button type="button" data-tab="orders" class="on">주문</button>
+    <button type="button" data-tab="prices">가격</button>
+    <button type="button" data-tab="farm">농장 정산</button>
+    <button type="button" data-tab="settings">설정</button>
+  </div>
+
+  <!-- 주문 -->
+  <section id="tab-orders">
+    <div class="card">
+      <div class="hd">
+        <h3>오늘 가격</h3>
+        <span class="hint" id="priceStamp" style="margin:0"></span>
+      </div>
+      <div class="bd" id="todayPrices" style="font-size:13.5px;color:var(--muted)">불러오는 중...</div>
+    </div>
+
+    <div class="card">
+      <div class="hd">
+        <h3>주문 내역</h3>
+        <div style="display:flex;gap:4px">
+          <button type="button" class="tgl on" data-filter="all" style="padding:5px 9px;font-size:11.5px">전체</button>
+          <button type="button" class="tgl" data-filter="undelivered" style="padding:5px 9px;font-size:11.5px">미전달</button>
+          <button type="button" class="tgl" data-filter="unpaid" style="padding:5px 9px;font-size:11.5px">미결제</button>
+        </div>
+      </div>
+      <div class="bd tight" id="orderList"><div class="empty">불러오는 중...</div></div>
+      <div class="bd" style="border-top:1px solid var(--line);display:flex;gap:8px">
+        <button type="button" class="btn ghost sm" id="csvOrders" style="flex:1">CSV 내려받기</button>
+        <button type="button" class="btn sm" id="openAdd" style="flex:1">주문 직접 추가</button>
+      </div>
+    </div>
+
+    <div class="card hidden" id="addCard">
+      <div class="hd"><h3>주문 직접 추가</h3><button type="button" class="mini" id="closeAdd">닫기</button></div>
+      <div class="bd">
+        <div class="grid g2">
+          <div class="f"><label class="lbl">성함</label><input type="text" id="aName" placeholder="고객명"></div>
+          <div class="f"><label class="lbl">연락처</label><input type="tel" id="aPhone" placeholder="010-0000-0000"></div>
+        </div>
+        <div class="grid g3">
+          <div class="f"><label class="lbl">규격</label>
+            <select id="aSize"><option value="500g">500g</option><option value="1kg">1kg</option><option value="2kg">2kg</option></select>
+          </div>
+          <div class="f"><label class="lbl">수량</label><input type="number" id="aQty" value="1" min="1" step="1"></div>
+          <div class="f"><label class="lbl">금액(원)</label><input type="number" id="aAmount" placeholder="자동"></div>
+        </div>
+        <div class="grid g2">
+          <div class="f"><label class="lbl">수령 방식</label>
+            <select id="aMethod"><option>매장 픽업</option><option>김제 직배송</option><option>전국 택배</option></select>
+          </div>
+          <div class="f"><label class="lbl">받으실 날</label><input type="date" id="aDate"></div>
+        </div>
+        <div class="f"><label class="lbl">주소</label><input type="text" id="aAddr" placeholder="배달·택배일 때"></div>
+        <div class="f"><label class="lbl">결제 방식</label>
+          <select id="aPay"><option>계좌이체</option><option>카드·간편결제</option><option>매장 결제</option><option>결제링크</option></select>
+        </div>
+        <div class="f"><label class="lbl">메모</label><textarea id="aMemo" placeholder="공동현관 비번·요청사항"></textarea></div>
+        <button type="button" class="btn" id="doAdd">주문 추가</button>
+        <div class="hint">금액을 비우면 오늘 가격으로 계산해요. 입금·전달 상태는 추가한 뒤 카드에서 눌러 바꿀 수 있어요.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 가격 -->
+  <section id="tab-prices" class="hidden">
+    <div class="card">
+      <div class="hd"><h3>아침 가격 수정</h3><span class="badge no" id="priceBadge">손님 앱에 바로 반영</span></div>
+      <div class="bd">
+        <div class="grid g3">
+          <div class="f"><label class="lbl">500g (1팩)</label><input type="number" id="p500" inputmode="numeric" placeholder="14900"></div>
+          <div class="f"><label class="lbl">1kg (2팩)</label><input type="number" id="p1000" inputmode="numeric" placeholder="28900"></div>
+          <div class="f"><label class="lbl">2kg (4팩)</label><input type="number" id="p2000" inputmode="numeric" placeholder="56900"></div>
+        </div>
+        <button type="button" class="btn" id="savePrices">오늘 가격 저장</button>
+        <div class="hint">저장하면 구글 시트 가격설정이 바뀌고 손님용 주문 앱에 바로 적용됩니다. 이미 접수된 주문 금액은 그대로예요.</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="hd"><h3>배송 기준</h3></div>
+      <div class="bd" style="font-size:13px;color:var(--muted);line-height:1.8">
+        · 매장 픽업 무료<br>
+        · 김제 직배송 500g 3,000원 / <b>1kg 이상 무료</b><br>
+        · 전국 택배는 1kg·2kg만, 택배비는 확인 후 안내<br>
+        · 당일 전달은 오전 8시 주문까지 / 일요일은 직배송만
+      </div>
+    </div>
+  </section>
+
+  <!-- 농장 -->
+  <section id="tab-farm" class="hidden">
+    <div class="card">
+      <div class="hd"><h3>형 농장 정산</h3><span class="badge no" id="farmBadge">미송금 0원</span></div>
+      <div class="bd tight" id="farmList"><div class="empty">불러오는 중...</div></div>
+      <div class="bd" style="border-top:1px solid var(--line)">
+        <div class="grid g3">
+          <div class="f"><label class="lbl">입고일</label><input type="date" id="fDate"></div>
+          <div class="f"><label class="lbl">팩수(500g)</label><input type="number" id="fPacks" inputmode="numeric" placeholder="4"></div>
+          <div class="f"><label class="lbl">팩당 단가</label><input type="number" id="fUnit" inputmode="numeric" value="11000"></div>
+        </div>
+        <div class="f"><label class="lbl">메모</label><input type="text" id="fMemo" placeholder="판매용 3 + 머랭롤 1"></div>
+        <button type="button" class="btn" id="addFarm">입고 추가</button>
+        <div class="hint">총금액은 팩수 × 단가로 자동 계산돼요. 송금하면 카드에서 <b>송금완료</b>를 눌러 주세요.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 설정 -->
+  <section id="tab-settings" class="hidden">
+    <div class="card">
+      <div class="hd"><h3>구글 시트 연결</h3><span class="badge no" id="connBadge">확인 전</span></div>
+      <div class="bd">
+        <div class="f"><label class="lbl">Apps Script 웹앱 주소 (.../exec)</label>
+          <input type="text" id="apiInput" placeholder="https://script.google.com/macros/s/AKfy.../exec">
+        </div>
+        <div class="row" style="margin-bottom:4px">
+          <button type="button" class="btn sm ghost" id="testApi">연결 확인</button>
+          <button type="button" class="btn sm" id="saveApi">저장</button>
+        </div>
+        <div class="hint" id="apiHint">저장하면 이 폰에 기억되고 손님용·사장님용에 함께 쓰여요.</div>
+        <details class="setup">
+          <summary>처음 한 번만 하면 되는 준비 (눌러서 보기)</summary>
+          <ol>
+            <li>구글 시트 <b>모어 생딸기 주문·정산</b>을 엽니다.</li>
+            <li>확장 프로그램 → Apps Script 를 누릅니다.</li>
+            <li>기존 코드를 지우고 <b>Code.gs</b> 내용을 붙여 넣고 저장합니다.</li>
+            <li>배포 → 새 배포 → 유형 <b>웹 앱</b> · 실행 <b>나</b> · 액세스 <b>모든 사용자</b> → 배포.</li>
+            <li>나온 주소(.../exec)를 위 칸에 붙여 넣고 저장합니다.</li>
+          </ol>
+        </details>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="hd"><h3>손님용 주문 링크</h3></div>
+      <div class="bd">
+        <div class="f"><input type="text" id="shareLink" readonly></div>
+        <div class="row">
+          <button type="button" class="btn sm" id="copyShare">링크 복사</button>
+          <a class="btn sm ghost" id="openShare" target="_blank" rel="noopener" style="text-align:center;text-decoration:none;line-height:1.4">미리 보기</a>
+        </div>
+        <div class="hint">인스타·스레드·당근 프로필에 이 링크를 걸어 두세요. 주소 뒤에 붙는 <b>?api=</b> 덕분에 손님 폰에서도 시트와 바로 연결됩니다.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="hd"><h3>잠금 번호 · 접속 키</h3></div>
+      <div class="bd">
+        <div class="grid g2">
+          <div class="f"><label class="lbl">관리 화면 잠금 번호</label><input type="password" id="newPin" inputmode="numeric" maxlength="8" placeholder="새 번호"></div>
+          <div class="f"><label class="lbl">시트 접속 키 (KEY)</label><input type="text" id="newKey" inputmode="numeric" placeholder="기본 0355"></div>
+        </div>
+        <button type="button" class="btn" id="savePin">저장</button>
+        <div class="hint">접속 키는 구글 시트 코드의 <b>KEY</b> 값과 같아야 해요. 바꾸면 Code.gs 의 KEY 도 같이 바꿔 주세요. 잠금 번호는 이 폰에서만 쓰는 번호예요.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="hd"><h3>이번 달 정리</h3></div>
+      <div class="bd" style="font-size:13px;color:var(--muted);line-height:1.9" id="monthBox">-</div>
+    </div>
+  </section>
+
+  <div class="hint" style="text-align:center;padding:14px 0 0">
+    모어 생딸기 관리 · 구글 시트 <a href="#" id="sheetLink" target="_blank" rel="noopener" style="color:var(--red)">주문·정산 시트 열기</a>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var DEFAULT_PRICES = { "500g": 14900, "1kg": 28900, "2kg": 56900 };
+  var PACKS = { "500g": 1, "1kg": 2, "2kg": 4 };
+  var GRAMS = { "500g": 500, "1kg": 1000, "2kg": 2000 };
+  var DEFAULT_PIN = "0355";
+  var SHEET_URL = "https://docs.google.com/spreadsheets/d/15rufTa0CiavMWL5dj_NQbzv6oPNHrNZHlbVFPGg2Rd0/edit";
+  var PAGE_URL = location.origin + location.pathname.replace(/admin\.html$/, "index.html");
+
+  var S = {
+    api: "", key: "", orders: [], prices: DEFAULT_PRICES, pricesStamp: "", farm: [], filter: "all", pin: ""
+  };
+
+  function $(s){ return document.querySelector(s); }
+  function $$(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); }
+  function won(n){ return new Intl.NumberFormat("ko-KR").format(n || 0) + "원"; }
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+  function toast(msg){
+    var t = $("#toast"); t.textContent = msg; t.classList.add("on");
+    clearTimeout(t._tm); t._tm = setTimeout(function(){ t.classList.remove("on"); }, 2400);
+  }
+  function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch(e){ return null; } }
+  function todayStr(){
+    var d = new Date();
+    var k = new Date(d.getTime() + (d.getTimezoneOffset() * 60000) + (9 * 3600000));
+    return k.toISOString().slice(0, 10);
+  }
+
+  /* ---------- API ---------- */
+  function resolveApi(){
+    var q = new URLSearchParams(location.search).get("api");
+    if (q){ store("more_api", q); return q; }
+    var s = store("more_api"); if (s) return s;
+    if (window.MORE_CONFIG && window.MORE_CONFIG.apiUrl) return window.MORE_CONFIG.apiUrl;
+    return "";
+  }
+  function apiGet(params){
+    var qs = new URLSearchParams(params).toString();
+    var url = S.api + (S.api.indexOf("?") >= 0 ? "&" : "?") + qs + "&t=" + Date.now();
+    return fetch(url, { cache: "no-store" })
+      .then(function(r){ return r.text(); })
+      .then(function(t){
+        var d = JSON.parse(t);
+        if (!d || d.ok === false) throw new Error((d && d.error) || "요청 실패");
+        return d;
+      })
+      .catch(function(){ return jsonp(url); });
+  }
+  function jsonp(url){
+    return new Promise(function(resolve, reject){
+      var cb = "morecb_" + Math.random().toString(36).slice(2);
+      var s = document.createElement("script");
+      var done = false;
+      window[cb] = function(d){ done = true; resolve(d); cleanup(); };
+      function cleanup(){ try{ delete window[cb]; }catch(e){ window[cb] = null; } if (s.parentNode) s.parentNode.removeChild(s); }
+      s.onerror = function(){ if (!done) { reject(new Error("연결 실패")); cleanup(); } };
+      s.src = url + "&callback=" + cb;
+      document.body.appendChild(s);
+      setTimeout(function(){ if (!done) { reject(new Error("응답 없음")); cleanup(); } }, 15000);
+    }).then(function(d){
+      if (!d || d.ok === false) throw new Error((d && d.error) || "요청 실패");
+      return d;
+    });
+  }
+  function apiPost(payload){
+    payload.key = S.key;
+    return fetch(S.api, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload),
+      redirect: "follow"
+    }).then(function(r){ return r.text(); }).then(function(t){
+      var d = JSON.parse(t);
+      if (!d || !d.ok) throw new Error((d && d.error) || "저장 실패");
+      return d;
+    });
+  }
+
+  /* ---------- 잠금 ---------- */
+  function getPin(){ return store("more_pin") || DEFAULT_PIN; }
+  function unlock(){
+    $("#lock").style.display = "none";
+    $("#app").classList.remove("hidden");
+    S.key = store("more_key") || DEFAULT_PIN;
+    S.api = resolveApi();
+    $("#apiInput").value = S.api;
+    paintShare();
+    if (S.api) loadAll(); else showNoApi();
+  }
+  $("#pinGo").onclick = function(){
+    var v = $("#pinInput").value.trim();
+    if (v === getPin()){
+      store("more_pin", v);
+      unlock();
+    } else {
+      $("#pinErr").textContent = "번호가 맞지 않아요";
+      $("#pinInput").value = "";
+      $("#pinInput").focus();
+    }
+  };
+  $("#pinInput").addEventListener("keydown", function(e){ if (e.key === "Enter") $("#pinGo").click(); });
+  $("#lockBtn").onclick = function(){ location.reload(); };
+
+  /* ---------- 렌더 ---------- */
+  function showNoApi(){
+    var b = $("#banner");
+    b.classList.add("on");
+    b.innerHTML = "아직 구글 시트와 연결되지 않았어요. <b>설정</b> 탭에서 Apps Script 주소를 넣어 주세요. 연결 전에는 주문을 불러오거나 저장할 수 없습니다.";
+    $("#orderList").innerHTML = '<div class="empty">시트 연결 후 주문이 보여요</div>';
+    $("#todayPrices").textContent = "시트 연결 전이에요";
+    $("#connBadge").className = "badge no";
+    $("#connBadge").textContent = "연결 안 됨";
+  }
+
+  function paintSummary(){
+    var today = todayStr();
+    var todayPacks = 0, undelivered = 0, unpaidFarm = 0;
+    S.orders.forEach(function(o){
+      if ((o.orderAt || "").slice(0, 10) === today) todayPacks += packsOf(o);
+      if (o.delivered !== "전달완료") undelivered++;
+    });
+    S.farm.forEach(function(f){ if (f.sent !== "송금완료") unpaidFarm += Number(f.amount || 0); });
+    $("#sToday").innerHTML = todayPacks + "<small>팩</small>";
+    $("#sUndelivered").innerHTML = undelivered + "<small>건</small>";
+    $("#sUnpaid").innerHTML = new Intl.NumberFormat("ko-KR").format(unpaidFarm) + "<small>원</small>";
+    $("#farmBadge").textContent = "미송금 " + won(unpaidFarm);
+  }
+
+  function packsOf(o){ return (PACKS[o.size] || 1) * Number(o.qty || 0); }
+
+  function paintPrices(){
+    var stamp = S.pricesStamp;
+    $("#todayPrices").innerHTML = ["500g","1kg","2kg"].map(function(s){
+      return '<span style="display:inline-block;margin-right:14px"><b style="color:var(--ink);font-size:14.5px">' + s + "</b> " +
+        won(S.prices[s] || DEFAULT_PRICES[s]) + "</span>";
+    }).join("") + (stamp ? ' <span style="font-size:11.5px">· 수정 ' + esc(stamp) + "</span>" : "");
+    $("#priceStamp").textContent = stamp ? "수정 " + stamp : "";
+    $("#p500").value = S.prices["500g"] || DEFAULT_PRICES["500g"];
+    $("#p1000").value = S.prices["1kg"] || DEFAULT_PRICES["1kg"];
+    $("#p2000").value = S.prices["2kg"] || DEFAULT_PRICES["2kg"];
+  }
+
+  function orderCard(o){
+    var paid = o.paid === "결제완료" || o.paid === "입금완료";
+    var delivered = o.delivered === "전달완료";
+    var h = '<div class="order" data-id="' + esc(o.id) + '">';
+    h += '<div class="top"><div>';
+    h += '<div class="nm">' + esc(o.name || "-") + "<span>" + esc((o.orderAt || "").slice(5)) + "</span></div>";
+    h += '<div class="meta"><b>' + esc(o.size) + " × " + esc(o.qty) + "</b> · " + packsOf(o) + "팩 · " + esc(o.method) +
+         (o.hopeDate ? " · " + esc(o.hopeDate) : "") + "</div>";
+    h += "</div><div style='text-align:right'>";
+    h += '<div class="amt">' + won(o.amount) + "</div>";
+    h += '<div style="margin-top:4px"><span class="badge ' + (paid ? "ok" : "no") + '">' + (paid ? "결제완료" : "미결제") + "</span> ";
+    h += '<span class="badge ' + (delivered ? "ok" : "no") + '">' + (delivered ? "전달완료" : "미전달") + "</span></div>";
+    h += "</div></div>";
+    var meta2 = [];
+    if (o.phone) meta2.push('<a href="tel:' + esc(o.phone.replace(/[^0-9]/g, "")) + '" style="color:var(--red);text-decoration:none">' + esc(o.phone) + "</a>");
+    if (o.payMethod) meta2.push(esc(o.payMethod));
+    if (meta2.length) h += '<div class="meta">' + meta2.join(" · ") + "</div>";
+    if (o.address) h += '<div class="meta">' + esc(o.address) + "</div>";
+    if (o.memo) h += '<div class="memo">' + esc(o.memo) + "</div>";
+    h += '<div class="acts">';
+    h += '<button type="button" class="tgl ' + (paid ? "on" : "") + '" data-act="paid">' + (paid ? "결제완료 ✓" : "결제 확인") + "</button>";
+    h += '<button type="button" class="tgl ' + (delivered ? "on" : "") + '" data-act="delivered">' + (delivered ? "전달완료 ✓" : "전달 완료") + "</button>";
+    h += '<button type="button" class="mini" data-act="copy">주문 복사</button>';
+    h += '<button type="button" class="mini red" data-act="del">삭제</button>';
+    h += "</div></div>";
+    return h;
+  }
+
+  function paintOrders(){
+    var list = S.orders.slice().reverse().filter(function(o){
+      if (S.filter === "undelivered") return o.delivered !== "전달완료";
+      if (S.filter === "unpaid") return o.paid !== "결제완료" && o.paid !== "입금완료";
+      return true;
+    });
+    if (!list.length){ $("#orderList").innerHTML = '<div class="empty">주문이 없어요</div>'; return; }
+    $("#orderList").innerHTML = list.map(orderCard).join("");
+  }
+
+  function farmCard(f){
+    var sent = f.sent === "송금완료";
+    var h = '<div class="order" data-id="' + esc(f.id) + '">';
+    h += '<div class="top"><div><div class="nm">' + esc(f.date) + "<span>" + esc(f.id) + "</span></div>";
+    h += '<div class="meta"><b>' + esc(f.packs) + "팩</b> × " + won(f.unit) + " = " + won(f.amount) + "</div>";
+    if (f.memo) h += '<div class="memo">' + esc(f.memo) + "</div>";
+    h += '</div><div style="text-align:right"><span class="badge ' + (sent ? "ok" : "no") + '">' + (sent ? "송금완료" : "미송금") + "</span></div></div>";
+    h += '<div class="acts"><button type="button" class="tgl ' + (sent ? "on" : "") + '" data-act="sent">' + (sent ? "송금완료 ✓" : "송금 완료") + "</button></div>";
+    h += "</div>";
+    return h;
+  }
+  function paintFarm(){
+    var list = S.farm.slice().reverse();
+    $("#farmList").innerHTML = list.length ? list.map(farmCard).join("") : '<div class="empty">입고 내역이 없어요</div>';
+  }
+
+  function paintMonth(){
+    var m = todayStr().slice(0, 7);
+    var revenue = 0, packs = 0, cnt = 0, paidAmt = 0;
+    S.orders.forEach(function(o){
+      if ((o.orderAt || "").slice(0, 7) !== m) return;
+      cnt++; packs += packsOf(o); revenue += Number(o.amount || 0);
+      if (o.paid === "결제완료" || o.paid === "입금완료") paidAmt += Number(o.amount || 0);
+    });
+    var cost = 0;
+    S.farm.forEach(function(f){ if ((f.date || "").slice(0, 7) === m) cost += Number(f.amount || 0); });
+    $("#monthBox").innerHTML = "이번 달 주문 <b>" + cnt + "건 · " + packs + "팩</b><br>"
+      + "주문 금액 <b>" + won(revenue) + "</b> (결제완료 " + won(paidAmt) + ")<br>"
+      + "농장 매입 <b>" + won(cost) + "</b><br>"
+      + "남는 금액 <b style='color:var(--red)'>" + won(revenue - cost) + "</b>";
+  }
+
+  function paintShare(){
+    var base = PAGE_URL;
+    var link = S.api ? (base + "?api=" + encodeURIComponent(S.api)) : base;
+    $("#shareLink").value = link;
+    $("#openShare").href = link;
+    $("#sheetLink").href = SHEET_URL;
+  }
+
+  /* ---------- 데이터 ---------- */
+  function loadAll(){
+    if (!S.api) return;
+    $("#orderList").innerHTML = '<div class="empty">불러오는 중...</div>';
+    apiGet({ action: "all", key: S.key }).then(function(d){
+      S.orders = d.orders || [];
+      S.farm = d.farm || [];
+      if (d.prices){
+        d.prices.forEach(function(p){ if (p.size) S.prices[p.size] = Number(p.price); });
+        S.pricesStamp = d.prices[0] ? (d.prices[0].updated || "") : "";
+      }
+      $("#banner").classList.remove("on");
+      $("#connBadge").className = "badge ok";
+      $("#connBadge").textContent = "연결됨";
+      paintPrices(); paintOrders(); paintFarm(); paintSummary(); paintMonth(); paintShare();
+    }).catch(function(e){
+      var b = $("#banner");
+      b.classList.add("on");
+      b.innerHTML = "시트를 불러오지 못했어요. <b>설정</b>에서 연결을 확인해 주세요. (" + esc(e.message) + ")";
+    });
+  }
+  $("#refresh").onclick = function(){ loadAll(); toast("새로 불러왔어요"); };
+
+  /* ---------- 탭 ---------- */
+  $$(".tabs button").forEach(function(b){
+    b.onclick = function(){
+      $$(".tabs button").forEach(function(x){ x.classList.toggle("on", x === b); });
+      ["orders","prices","farm","settings"].forEach(function(t){
+        $("#tab-" + t).classList.toggle("hidden", t !== b.dataset.tab);
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+  });
+  $$("[data-filter]").forEach(function(b){
+    b.onclick = function(){
+      S.filter = b.dataset.filter;
+      $$("[data-filter]").forEach(function(x){ x.classList.toggle("on", x === b); });
+      paintOrders();
+    };
+  });
+
+  /* ---------- 주문 상태 ---------- */
+  $("#orderList").addEventListener("click", function(ev){
+    var btn = ev.target.closest("[data-act]"); if (!btn) return;
+    var row = ev.target.closest(".order"); var id = row.dataset.id;
+    var act = btn.dataset.act;
+    var o = S.orders.filter(function(x){ return x.id === id; })[0];
+    if (!o) return;
+
+    if (act === "paid" || act === "delivered"){
+      var field = act === "paid" ? "paid" : "delivered";
+      var cur = field === "paid" ? (o.paid === "결제완료" || o.paid === "입금완료") : (o.delivered === "전달완료");
+      var next = field === "paid" ? (cur ? "미결제" : "결제완료") : (cur ? "미전달" : "전달완료");
+      btn.disabled = true;
+      apiPost({ action: "updateOrder", orderId: id, field: field, value: next }).then(function(){
+        if (field === "paid") o.paid = next; else o.delivered = next;
+        paintOrders(); paintSummary(); paintMonth();
+      }).catch(function(e){ toast("저장이 안 됐어요: " + e.message); })
+        .then(function(){ btn.disabled = false; });
+      return;
+    }
+    if (act === "copy"){
+      var txt = [o.name, o.phone, o.size + "×" + o.qty + "(" + packsOf(o) + "팩)", o.method, o.hopeDate, o.address, o.memo, o.payMethod, won(o.amount), "주문번호 " + o.id].filter(Boolean).join(" / ");
+      copyText(txt);
+      return;
+    }
+    if (act === "del"){
+      if (btn.dataset.armed !== "1"){ btn.dataset.armed = "1"; btn.textContent = "정말 삭제?"; setTimeout(function(){ btn.dataset.armed = "0"; btn.textContent = "삭제"; }, 3000); return; }
+      btn.disabled = true;
+      apiPost({ action: "deleteOrder", orderId: id }).then(function(){
+        S.orders = S.orders.filter(function(x){ return x.id !== id; });
+        paintOrders(); paintSummary(); paintMonth(); toast("삭제했어요");
+      }).catch(function(e){ toast("삭제가 안 됐어요: " + e.message); btn.disabled = false; });
+    }
+  });
+
+  $("#farmList").addEventListener("click", function(ev){
+    var btn = ev.target.closest("[data-act]"); if (!btn) return;
+    var id = ev.target.closest(".order").dataset.id;
+    var f = S.farm.filter(function(x){ return x.id === id; })[0]; if (!f) return;
+    var next = f.sent === "송금완료" ? "미송금" : "송금완료";
+    btn.disabled = true;
+    apiPost({ action: "updateSettlement", settlementId: id, field: "sent", value: next }).then(function(){
+      f.sent = next; paintFarm(); paintSummary(); paintMonth();
+    }).catch(function(e){ toast("저장이 안 됐어요: " + e.message); })
+      .then(function(){ btn.disabled = false; });
+  });
+
+  /* ---------- 주문 추가 ---------- */
+  $("#openAdd").onclick = function(){ $("#addCard").classList.remove("hidden"); $("#aDate").value = todayStr(); $("#addCard").scrollIntoView({behavior:"smooth"}); };
+  $("#closeAdd").onclick = function(){ $("#addCard").classList.add("hidden"); };
+  $("#aSize").addEventListener("change", function(){ $("#aAmount").placeholder = "자동 " + won(S.prices[this.value] || DEFAULT_PRICES[this.value]); });
+
+  $("#doAdd").onclick = function(){
+    var o = {
+      name: $("#aName").value.trim(),
+      phone: $("#aPhone").value.replace(/[^0-9]/g, ""),
+      size: $("#aSize").value,
+      qty: Number($("#aQty").value || 1),
+      method: $("#aMethod").value,
+      hopeDate: $("#aDate").value,
+      address: $("#aAddr").value.trim(),
+      memo: $("#aMemo").value.trim(),
+      payMethod: $("#aPay").value,
+      amount: $("#aAmount").value ? Number($("#aAmount").value) : null,
+      manual: true
+    };
+    if (!o.name){ toast("성함을 적어 주세요"); return; }
+    if (!S.api){ toast("시트 연결 먼저 해 주세요"); return; }
+    this.disabled = true;
+    var btn = this;
+    apiPost({ action: "createOrder", order: o }).then(function(d){
+      toast("주문을 추가했어요");
+      $("#aName").value = ""; $("#aPhone").value = ""; $("#aAddr").value = ""; $("#aMemo").value = ""; $("#aAmount").value = "";
+      loadAll();
+    }).catch(function(e){ toast("추가가 안 됐어요: " + e.message); })
+      .then(function(){ btn.disabled = false; });
+  };
+
+  /* ---------- 가격 저장 ---------- */
+  $("#savePrices").onclick = function(){
+    var p = { "500g": Number($("#p500").value), "1kg": Number($("#p1000").value), "2kg": Number($("#p2000").value) };
+    if (!p["500g"] || !p["1kg"] || !p["2kg"]){ toast("세 가격을 모두 넣어 주세요"); return; }
+    if (!S.api){ toast("시트 연결 먼저 해 주세요"); return; }
+    var btn = this; btn.disabled = true;
+    apiPost({ action: "setPrices", prices: p }).then(function(d){
+      S.prices = p; S.pricesStamp = d.updated || "";
+      paintPrices(); toast("오늘 가격을 저장했어요");
+      loadAll();
+    }).catch(function(e){ toast("저장이 안 됐어요: " + e.message); })
+      .then(function(){ btn.disabled = false; });
+  };
+
+  /* ---------- 농장 추가 ---------- */
+  $("#addFarm").onclick = function(){
+    var f = {
+      date: $("#fDate").value || todayStr(),
+      packs: Number($("#fPacks").value),
+      unit: Number($("#fUnit").value),
+      memo: $("#fMemo").value.trim()
+    };
+    if (!f.packs){ toast("팩수를 넣어 주세요"); return; }
+    if (!f.unit){ toast("단가를 넣어 주세요"); return; }
+    if (!S.api){ toast("시트 연결 먼저 해 주세요"); return; }
+    var btn = this; btn.disabled = true;
+    apiPost({ action: "addSettlement", farm: f }).then(function(){
+      toast("입고를 추가했어요"); $("#fPacks").value = ""; $("#fMemo").value = "";
+      loadAll();
+    }).catch(function(e){ toast("추가가 안 됐어요: " + e.message); })
+      .then(function(){ btn.disabled = false; });
+  };
+
+  /* ---------- 설정 ---------- */
+  $("#testApi").onclick = function(){
+    var v = $("#apiInput").value.trim();
+    if (!v){ toast("주소를 먼저 붙여 넣어 주세요"); return; }
+    $("#apiHint").textContent = "확인 중...";
+    var url = v + (v.indexOf("?") >= 0 ? "&" : "?") + "action=ping&t=" + Date.now();
+    fetch(url, { cache: "no-store" })
+      .then(function(r){ return r.text(); })
+      .then(function(t){ return JSON.parse(t); })
+      .catch(function(){ return jsonp(url); })
+      .then(function(d){
+        if (d && d.ok){
+          $("#apiHint").textContent = "연결됐어요. 저장을 눌러 주세요.";
+          $("#connBadge").className = "badge ok"; $("#connBadge").textContent = "연결됨";
+        } else throw new Error("응답이 이상해요");
+      }).catch(function(){ $("#apiHint").textContent = "연결이 안 돼요. 배포 주소가 .../exec 로 끝나는지와 액세스가 '모든 사용자'인지 확인해 주세요."; });
+  };
+  $("#saveApi").onclick = function(){
+    var v = $("#apiInput").value.trim();
+    if (!v){ toast("주소를 넣어 주세요"); return; }
+    store("more_api", v); S.api = v; paintShare();
+    toast("저장했어요");
+    loadAll();
+  };
+  $("#copyShare").onclick = function(){ copyText($("#shareLink").value); };
+  $("#savePin").onclick = function(){
+    var np = $("#newPin").value.trim();
+    var nk = $("#newKey").value.trim();
+    if (np && np.length < 4){ toast("잠금 번호는 4자리 이상으로 해 주세요"); return; }
+    if (np) store("more_pin", np);
+    if (nk) { store("more_key", nk); S.key = nk; }
+    toast("저장했어요");
+    $("#newPin").value = ""; $("#newKey").value = "";
+  };
+
+  function copyText(text){
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ toast("복사했어요"); }).catch(fallback);
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.top = "-1000px";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); toast("복사했어요"); } catch(e){ toast("길게 눌러 복사해 주세요"); }
+      document.body.removeChild(ta);
+    }
+  }
+
+  /* ---------- CSV ---------- */
+  $("#csvOrders").onclick = function(){
+    var head = ["주문ID","주문일시","고객명","연락처","규격","수량","팩수","수령방식","수령희망일","주소_메모","결제방식","금액","입금_결제상태","전달상태","비고"];
+    var lines = [head.join(",")];
+    S.orders.forEach(function(o){
+      var row = [o.id, o.orderAt, o.name, o.phone, o.size, o.qty, packsOf(o), o.method, o.hopeDate, o.address, o.payMethod, o.amount, o.paid, o.delivered, o.note];
+      lines.push(row.map(function(v){ var s = String(v == null ? "" : v).replace(/"/g, '""'); return '"' + s + '"'; }).join(","));
+    });
+    var blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "모어_생딸기_주문_" + todayStr() + ".csv";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    toast("CSV를 내려받았어요");
+  };
+
+  /* ---------- 시작 ---------- */
+  $("#fDate").value = todayStr();
+  $("#aDate").value = todayStr();
+  $("#pinInput").focus();
+  if (new URLSearchParams(location.search).get("api")){
+    // 링크로 열렸으면 주소만 저장해 두고 잠금은 그대로 둔다
+  }
+})();
+</script>
+</body>
+</html>
