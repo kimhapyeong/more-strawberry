@@ -1399,8 +1399,9 @@ footer.foot a{color:var(--red);font-weight:800;text-decoration:none}
     html += '<div class="share-row">' +
       '<button type="button" class="btn-ghost" id="shareOrder">친구에게 공유</button>' +
       '<button type="button" class="btn-ghost" id="copyOrderLink">링크 복사</button></div>';
-    html += '<div class="share-row" style="grid-template-columns:1fr">' +
-      '<a class="btn-soft" data-f="90" href="' + esc(INFO.groupChat || GROUP_CHAT) + '" target="_blank" rel="noopener">모어 카톡방 들어가기</a></div>';
+    html += '<div class="share-row">' +
+      '<a class="btn-soft" data-f="90" href="' + esc(INFO.groupChat || GROUP_CHAT) + '" target="_blank" rel="noopener">모어 카톡방 들어가기</a>' +
+      '<a class="btn-soft" data-f="90" href="' + esc(INFO.kakao || KAKAO) + '" target="_blank" rel="noopener">카톡 1:1 문의</a></div>';
     html += '<button type="button" class="btn-ghost" id="doneLookup" style="margin-top:9px">내 주문 확인</button>';
     html += '<button type="button" class="btn-ghost" id="newOrder" style="margin-top:9px;border:0;color:var(--muted);font-size:12.5px">새로 주문하기</button>';
     html += "</div>";
@@ -1483,6 +1484,7 @@ footer.foot a{color:var(--red);font-weight:800;text-decoration:none}
           showDone(orderId, amount, "계좌이체", "카드 결제창을 열지 못했어요. 아래 계좌로 보내 주시면 확인 후 준비할게요.", o);
           return;
         }
+        var payOpened = false;
         try {
           PayApp.setDefault("userid", PAYAPP.userid);
           PayApp.setDefault("shopname", PAYAPP.shopname);
@@ -1499,12 +1501,20 @@ footer.foot a{color:var(--red);font-weight:800;text-decoration:none}
           PayApp.setParam("returnurl", location.origin + location.pathname + "?paid=1");
           PayApp.setParam("redirectpay", "1");
           PayApp.payrequest();
+          payOpened = true;
         } catch(e){
           toast("결제창을 열지 못했어요. 계좌이체로 바꿔 주세요");
           setPay("계좌이체");
           showDone(orderId, amount, "계좌이체", "카드 결제창을 열지 못했어요. 아래 계좌로 보내 주시면 확인 후 준비할게요.", o);
         }
-        submitting = false; $("#submit").disabled = false; paintSummary();
+        submitting = false;
+        if ($("#submit")) $("#submit").disabled = false;
+        if (payOpened){
+          /* 결제창을 닫아도 주문 폼이 남아 있으면 같은 주문을 또 넣게 되니
+             주문은 이미 접수된 상태로 보고 완료 화면으로 바꿔 둡니다. */
+          showDone(orderId, amount, "카드·간편결제",
+            "열린 결제창에서 결제를 마쳐 주세요. 실수로 결제창을 닫으셨다면 다시 주문하지 마시고 카톡 1:1 문의로 말씀해 주세요.", o);
+        }
         return;
       }
 
