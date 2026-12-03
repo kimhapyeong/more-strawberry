@@ -1,0 +1,26 @@
+{
+  "name": "모어 사장님",
+  "short_name": "모어 사장님",
+  "description": "카페 모어(MORE) 생딸기 주문 관리",
+  "lang": "ko",
+  "start_url": "./admin.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FBF8F5",
+  "theme_color": "#FBF8F5",
+  "icons": [
+    {
+      "src": "assets/app-icon-admin-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/app-icon-admin-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
