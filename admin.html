@@ -176,6 +176,40 @@ details.setup ol{margin:9px 0 0;padding-left:18px;font-size:12.3px;color:#6B5751
 .checkline{display:flex;align-items:center;gap:8px;font-size:12.8px;padding:6px 0}
 .checkline input{width:17px;height:17px;accent-color:var(--red)}
 
+/* 홈 화면에 추가 */
+.install-bar{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:11px 14px;border-radius:14px;
+  background:var(--card);border:1px dashed rgba(217,58,74,.5);color:var(--ink);font-family:inherit;font-size:13px;
+  font-weight:800;line-height:1.4;cursor:pointer;text-align:left;box-shadow:var(--shadow)}
+.install-bar[hidden]{display:none}
+.install-bar .ico{font-size:17px;line-height:1;flex:0 0 auto}
+.install-bar .txt{flex:1;min-width:0}
+.install-bar .txt small{display:block;font-size:11.2px;font-weight:600;color:var(--muted);margin-top:2px}
+.install-bar .go{flex:0 0 auto;font-size:11.4px;font-weight:800;color:var(--red);background:var(--red-soft);border-radius:999px;padding:5px 10px}
+.install-bar:active{transform:scale(.995)}
+.lock .install-bar{margin:16px 0 0}
+.install-wrap{position:fixed;inset:0;z-index:160;display:none}
+.install-wrap.on{display:block}
+.install-bg{position:absolute;inset:0;background:rgba(30,15,12,.45)}
+.install-sheet{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:88vh;overflow-y:auto;background:var(--bg);
+  border-radius:22px 22px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(40,20,20,.22)}
+.install-sheet .head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.install-sheet h3{margin:0;font-size:17px;font-weight:800}
+.install-close{border:0;background:var(--bg-soft);color:var(--muted);width:30px;height:30px;border-radius:50%;
+  font-size:13px;font-family:inherit;cursor:pointer;line-height:1}
+.install-sub{margin:7px 0 0;font-size:12.5px;color:var(--muted);line-height:1.65}
+.install-steps{list-style:none;margin:15px 0 0;padding:0;display:grid;gap:9px}
+.install-steps li{display:flex;gap:11px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px}
+.install-steps .n{width:23px;height:23px;border-radius:50%;background:var(--red);color:#fff;font-size:12px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;flex:0 0 auto;margin-top:1px}
+.install-steps .b{font-size:13.2px;font-weight:700;line-height:1.55}
+.install-steps .b b{font-weight:800;color:var(--red)}
+.install-steps .b small{display:block;margin-top:3px;font-size:11.4px;font-weight:600;color:var(--muted);line-height:1.5}
+.install-share{display:inline-flex;align-items:center;justify-content:center;width:25px;height:29px;border:1.5px solid var(--ink);
+  border-radius:6px;font-size:13px;line-height:1;vertical-align:-7px;margin:0 2px}
+.install-note{margin:13px 0 0;font-size:11.4px;color:var(--muted);line-height:1.6;text-align:center}
+.install-acts{display:grid;gap:8px;margin-top:15px}
+.install-acts .btn{width:100%;text-align:center}
+
 @media (max-width:520px){
   .summary{grid-template-columns:1fr 1fr}
   .g3{grid-template-columns:1fr 1fr}
@@ -200,6 +234,11 @@ details.setup ol{margin:9px 0 0;padding-left:18px;font-size:12.3px;color:#6B5751
     <input type="password" id="pinInput" inputmode="numeric" maxlength="8" placeholder="••••" autocomplete="off">
     <div class="err" id="pinErr"></div>
     <button type="button" class="btn" id="pinGo" style="margin-top:6px">열기</button>
+    <button type="button" class="install-bar js-install" hidden>
+      <span class="ico">📱</span>
+      <span class="txt">사장님 앱 홈 화면에 추가<small>주문 확인을 앱처럼 바로 열 수 있어요</small></span>
+      <span class="go">추가</span>
+    </button>
   </div>
 </div>
 
@@ -211,6 +250,12 @@ details.setup ol{margin:9px 0 0;padding-left:18px;font-size:12.3px;color:#6B5751
       <button type="button" class="hbtn" id="lockBtn">잠그기</button>
     </div>
   </header>
+
+  <button type="button" class="install-bar js-install" hidden>
+    <span class="ico">📱</span>
+    <span class="txt">사장님 앱 홈 화면에 추가<small>주문 확인을 앱처럼 바로 열 수 있어요</small></span>
+    <span class="go">추가</span>
+  </button>
 
   <div class="banner" id="banner"></div>
 
@@ -618,6 +663,21 @@ details.setup ol{margin:9px 0 0;padding-left:18px;font-size:12.3px;color:#6B5751
 </div>
 
 <div class="toast" id="toast"></div>
+
+<!-- 홈 화면에 추가 안내 -->
+<div class="install-wrap" id="installWrap" aria-hidden="true">
+  <div class="install-bg" id="installBg"></div>
+  <div class="install-sheet" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+    <div class="head">
+      <h3 id="installTitle">홈 화면에 추가</h3>
+      <button type="button" class="install-close" id="installClose" aria-label="닫기">✕</button>
+    </div>
+    <p class="install-sub" id="installSub"></p>
+    <ol class="install-steps" id="installSteps"></ol>
+    <div class="install-acts" id="installActs"></div>
+    <p class="install-note" id="installNote"></p>
+  </div>
+</div>
 
 <script>
 (function(){
@@ -1956,6 +2016,198 @@ details.setup ol{margin:9px 0 0;padding-left:18px;font-size:12.3px;color:#6B5751
   if ($("#mDate")) $("#mDate").value = todayStr();
   if ($("#pinInput")) $("#pinInput").focus();
   paintSettings();
+})();
+</script>
+
+<script>
+/* 사장님 앱 홈 화면에 추가(PWA 설치) — 주문·정산 로직과 상관없는 안내 스크립트예요. */
+(function () {
+  try {
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  } catch (e) {}
+
+  var btns = Array.prototype.slice.call(document.querySelectorAll('.js-install'));
+  var wrap = document.getElementById('installWrap');
+  if (!btns.length || !wrap) return;
+
+  var ua = navigator.userAgent || '';
+  var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  var isKakao = /KAKAOTALK/i.test(ua);
+  var isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var isAndroid = /Android/i.test(ua);
+  var isIOSOther = /CriOS|FxiOS|EdgiOS/i.test(ua);
+  var deferred = null;
+
+  var titleEl = document.getElementById('installTitle');
+  var subEl = document.getElementById('installSub');
+  var stepsEl = document.getElementById('installSteps');
+  var actsEl = document.getElementById('installActs');
+  var noteEl = document.getElementById('installNote');
+
+  function step(n, html, small) {
+    return '<li><span class="n">' + n + '</span><span class="b">' + html + (small ? '<small>' + small + '</small>' : '') + '</span></li>';
+  }
+
+  function copyLink() {
+    var url = location.origin + location.pathname;
+    function done() { toast('주소를 복사했어요'); }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = url;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(done).catch(fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  function toast(msg) {
+    var t = document.getElementById('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.remove('on'); }, 2200);
+  }
+
+  function render(which) {
+    stepsEl.innerHTML = '';
+    actsEl.innerHTML = '';
+    noteEl.innerHTML = '';
+    titleEl.textContent = '';
+    subEl.textContent = '';
+
+    if (which === 'kakao') {
+      if (isIOS) {
+        titleEl.textContent = '먼저 사파리로 열어 주세요';
+        subEl.textContent = '카카오톡 안에서는 홈 화면에 추가가 안 돼요. 사파리로 옮긴 뒤 아래 버튼을 한 번만 더 눌러 주세요.';
+        stepsEl.innerHTML =
+          step(1, '카카오톡 화면 오른쪽 위 <b>⋯</b>나 공유 버튼을 누르세요', '점 세 개 모양 버튼이에요') +
+          step(2, '<b>Safari로 열기</b>를 누르세요') +
+          step(3, '사파리에서 <b>사장님 앱 홈 화면에 추가</b>를 다시 눌러 주세요');
+      } else {
+        titleEl.textContent = '먼저 크롬으로 열어 주세요';
+        subEl.textContent = '카카오톡 안에서는 홈 화면에 추가가 안 돼요. 크롬으로 옮긴 뒤 아래 버튼을 한 번만 더 눌러 주세요.';
+        stepsEl.innerHTML =
+          step(1, '카카오톡 화면 오른쪽 위 <b>⋮</b>나 공유 버튼을 누르세요') +
+          step(2, '<b>다른 브라우저로 열기</b>에서 <b>Chrome</b>을 고르세요') +
+          step(3, '크롬에서 <b>사장님 앱 홈 화면에 추가</b>를 다시 눌러 주세요');
+      }
+      noteEl.textContent = '주소는 그대로예요. 신규 주문 확인은 그대로 이어져요.';
+    } else if (isIOS) {
+      if (isIOSOther) {
+        titleEl.textContent = '사파리에서 추가해 주세요';
+        subEl.textContent = '아이폰은 사파리에서만 홈 화면에 추가가 돼요. 공유 버튼으로 사파리를 열어 주세요.';
+        stepsEl.innerHTML =
+          step(1, '화면 위나 아래의 <b>공유</b> 버튼을 누르세요') +
+          step(2, '<b>Safari로 열기</b>를 고르세요') +
+          step(3, '사파리에서 <b>사장님 앱 홈 화면에 추가</b>를 다시 눌러 주세요');
+      } else {
+        titleEl.textContent = '아이폰은 이렇게 추가해요';
+        subEl.textContent = '사파리에서 두세 번만 누르면 끝나요.';
+        stepsEl.innerHTML =
+          step(1, '화면 아래 가운데 <span class="install-share">↑</span> 공유 버튼을 누르세요', '네모 안에 화살표가 있는 버튼이에요') +
+          step(2, '메뉴를 아래로 내려서 <b>홈 화면에 추가</b>를 누르세요') +
+          step(3, '오른쪽 위 <b>추가</b>를 누르면 끝나요');
+        noteEl.innerHTML = '홈 화면에 생긴 <b>모어 사장님</b> 아이콘을 누르면 앱처럼 열려요.';
+      }
+    } else if (isAndroid) {
+      titleEl.textContent = '크롬 메뉴에서 추가해요';
+      subEl.textContent = '크롬 오른쪽 위 ⋮ 메뉴에 홈 화면에 추가가 있어요.';
+      stepsEl.innerHTML =
+        step(1, '크롬 오른쪽 위 <b>⋮</b>를 누르세요') +
+        step(2, '<b>홈 화면에 추가</b>나 <b>앱 설치</b>를 누르세요') +
+        step(3, '<b>추가</b>를 누르면 끝나요');
+      noteEl.textContent = '이미 홈 화면에 추가돼 있으면 이 버튼은 보이지 않아요.';
+    } else {
+      titleEl.textContent = '바로가기로 저장해 두세요';
+      subEl.textContent = '지금 쓰시는 브라우저에 북마크로 저장해 두면 다음부터 한 번에 열 수 있어요.';
+      stepsEl.innerHTML =
+        step(1, '<b>주소 복사</b>를 누르세요') +
+        step(2, '브라우저 북마크에 <b>모어 사장님</b>으로 저장하세요');
+      var copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'btn';
+      copyBtn.textContent = '🔗 주소 복사';
+      copyBtn.onclick = copyLink;
+      actsEl.appendChild(copyBtn);
+    }
+  }
+
+  function openModal() {
+    wrap.classList.add('on');
+    wrap.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeModal() {
+    wrap.classList.remove('on');
+    wrap.setAttribute('aria-hidden', 'true');
+  }
+
+  function hideBars() {
+    btns.forEach(function (b) { b.hidden = true; });
+  }
+
+  btns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (deferred && typeof deferred.prompt === 'function') {
+        try {
+          var choice = deferred.userChoice;
+          deferred.prompt();
+          deferred = null;
+          if (choice && choice.then) {
+            choice.then(function (res) {
+              if (res && res.outcome === 'accepted') hideBars();
+            }).catch(function () {});
+          }
+          return;
+        } catch (e) {
+          deferred = null;
+        }
+      }
+      render(isKakao ? 'kakao' : (isIOS ? 'ios' : (isAndroid ? 'android' : 'other')));
+      openModal();
+    });
+  });
+
+  document.getElementById('installClose').onclick = closeModal;
+  document.getElementById('installBg').onclick = closeModal;
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeModal();
+  });
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferred = e;
+  });
+
+  window.addEventListener('appinstalled', function () {
+    hideBars();
+    closeModal();
+    toast('홈 화면에 추가했어요');
+  });
+
+  try {
+    var mq = window.matchMedia('(display-mode: standalone)');
+    var onMode = function () {
+      if (mq.matches || window.navigator.standalone === true) hideBars();
+    };
+    if (mq.addEventListener) mq.addEventListener('change', onMode);
+    else if (mq.addListener) mq.addListener(onMode);
+  } catch (e) {}
+
+  if (!standalone) btns.forEach(function (b) { b.hidden = false; });
 })();
 </script>
 </body>
