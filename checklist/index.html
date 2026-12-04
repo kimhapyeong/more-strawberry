@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#FBF6EE">
+<title>모어 체크 · 카페 모어 데일리</title>
+<meta name="description" content="카페 모어 아침 · 점심 · 저녁 일일 체크리스트">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="모어 체크">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="appbar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.6 4.6L19 7.2"/></svg>
+      </span>
+      <div class="brand-text">
+        <h1>모어 체크</h1>
+        <p>카페 모어 데일리 체크리스트</p>
+      </div>
+    </div>
+    <button class="edit-btn" id="editBtn" type="button" aria-pressed="false">편집</button>
+  </header>
+
+  <div class="install-bar" id="installBar" hidden>
+    <span class="install-icon" aria-hidden="true">📲</span>
+    <span class="install-copy">홈 화면에 추가하면 앱처럼 열려요</span>
+    <button class="install-go" id="installGo" type="button">방법 보기</button>
+    <button class="install-x" id="installClose" type="button" aria-label="안내 닫기">×</button>
+  </div>
+
+  <div class="sticky">
+    <div class="datebar" role="group" aria-label="날짜 이동">
+      <button class="nav-btn" id="prevBtn" type="button" aria-label="어제 보기">‹ <span>어제</span></button>
+      <label class="date-pill" id="datePill">
+        <input type="date" id="dateInput" aria-label="날짜 선택">
+        <span class="date-text" id="dateText">2026-12-05 (금)</span>
+        <span class="rel-chip" id="relChip">오늘</span>
+      </label>
+      <button class="nav-btn" id="nextBtn" type="button" aria-label="내일 보기"><span>내일</span> ›</button>
+      <button class="today-btn" id="todayBtn" type="button">오늘</button>
+    </div>
+
+    <div class="progress-card" id="progressCard">
+      <div class="progress-top">
+        <span class="progress-title" id="progressTitle">오늘 진행률</span>
+        <span class="progress-text" id="progressText" aria-live="polite">0 / 23 완료 · 0%</span>
+      </div>
+      <div class="track"><i id="progressFill"></i></div>
+    </div>
+
+    <nav class="filters" id="filters" aria-label="시간대 필터">
+      <button class="chip is-on" data-filter="all" type="button">전체 보기</button>
+      <button class="chip" data-filter="morning" type="button"><span aria-hidden="true">🌅</span> 아침</button>
+      <button class="chip" data-filter="lunch" type="button"><span aria-hidden="true">☀️</span> 점심</button>
+      <button class="chip" data-filter="evening" type="button"><span aria-hidden="true">🌙</span> 저녁</button>
+      <button class="chip" data-filter="weekly" type="button"><span aria-hidden="true">📅</span> 주간</button>
+    </nav>
+  </div>
+
+  <main class="board" id="board" data-filter="all">
+
+    <section class="panel" data-section="morning" style="--accent:#B4762C;--accent-soft:#FBF0DC">
+      <div class="panel-head">
+        <div class="panel-title">
+          <span class="panel-emoji" aria-hidden="true">🌅</span>
+          <div>
+            <h2>아침</h2>
+            <p>오픈 · 09:00 ~ 10:00</p>
+          </div>
+        </div>
+        <span class="panel-count" id="count-morning">0/8</span>
+      </div>
+      <ul class="items" id="list-morning"></ul>
+      <button class="add-item" data-section="morning" type="button">＋ 항목 추가</button>
+    </section>
+
+    <section class="panel" data-section="lunch" style="--accent:#B26B33;--accent-soft:#FBEDE2">
+      <div class="panel-head">
+        <div class="panel-title">
+          <span class="panel-emoji" aria-hidden="true">☀️</span>
+          <div>
+            <h2>점심</h2>
+            <p>피크 &amp; 오후 · 11:30 ~ 17:00</p>
+          </div>
+        </div>
+        <span class="panel-count" id="count-lunch">0/7</span>
+      </div>
+      <ul class="items" id="list-lunch"></ul>
+      <button class="add-item" data-section="lunch" type="button">＋ 항목 추가</button>
+    </section>
+
+    <section class="panel" data-section="evening" style="--accent:#6F4B36;--accent-soft:#F2E7DC">
+      <div class="panel-head">
+        <div class="panel-title">
+          <span class="panel-emoji" aria-hidden="true">🌙</span>
+          <div>
+            <h2>저녁</h2>
+            <p>마감 · 17:00 ~ 19:30</p>
+          </div>
+        </div>
+        <span class="panel-count" id="count-evening">0/8</span>
+      </div>
+      <ul class="items" id="list-evening"></ul>
+      <button class="add-item" data-section="evening" type="button">＋ 항목 추가</button>
+    </section>
+
+    <section class="panel panel-weekly" data-section="weekly" style="--accent:#5F7D5F;--accent-soft:#EDF3EA">
+      <div class="panel-head">
+        <div class="panel-title">
+          <span class="panel-emoji" aria-hidden="true">📅</span>
+          <div>
+            <h2>주간 관리</h2>
+            <p id="weekRange">이번 주</p>
+          </div>
+        </div>
+        <span class="panel-count" id="count-weekly">0/5</span>
+      </div>
+      <ul class="items" id="list-weekly"></ul>
+      <button class="add-item" data-section="weekly" type="button">＋ 항목 추가</button>
+    </section>
+
+  </main>
+
+  <section class="memo-card">
+    <div class="memo-head">
+      <h2>📝 내일 발주 / 특이사항</h2>
+      <span class="memo-status" id="memoStatus">자동 저장</span>
+    </div>
+    <textarea id="memo" rows="4" placeholder="예: 내일 생딸기 3kg 발주 · 오후 4시 픽업 2건"></textarea>
+    <p class="memo-hint">날짜마다 따로 저장돼요. 지난 날짜 메모도 그대로 남아 있어요.</p>
+  </section>
+
+  <footer class="foot">
+    <span class="foot-brand">카페 모어 · MORE</span>
+    <span class="foot-actions">
+      <button id="exportBtn" type="button">기록 백업</button>
+      <button id="importBtn" type="button">불러오기</button>
+      <input type="file" id="importFile" accept="application/json" hidden>
+    </span>
+  </footer>
+
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="sheet-backdrop" id="sheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <h2 id="sheetTitle">홈 화면에 추가</h2>
+      <button class="sheet-x" id="sheetClose" type="button" aria-label="닫기">×</button>
+    </div>
+    <p class="sheet-lead">Safari에서 열고 아래 순서대로 하면 아이패드 홈 화면에 앱처럼 생겨요.</p>
+    <ol class="sheet-steps">
+      <li><span class="step-n">1</span><div>화면 위쪽이나 아래쪽의 <b>공유 버튼</b>(□↑)을 눌러요</div></li>
+      <li><span class="step-n">2</span><div>목록을 내려 <b>홈 화면에 추가</b>를 골라요</div></li>
+      <li><span class="step-n">3</span><div>이름은 <b>모어 체크</b> 그대로 두고 <b>추가</b>를 눌러요</div></li>
+    </ol>
+    <p class="sheet-note">홈 화면에서 열면 주소창 없이 전체 화면으로 떠요. 기록은 이 기기에 그대로 남아 있어요.</p>
+    <button class="sheet-ok" id="sheetOk" type="button">알겠어요</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
